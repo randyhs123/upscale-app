@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAccessSettings, verifySignedValue } from "@/lib/security";
-
-const SESSION_COOKIE = "cetak_naik_access";
+import { getAccessSettings, isProductionConfigurationInvalid, SESSION_COOKIE, verifySignedValue } from "@/lib/security";
 
 export async function proxy(request: NextRequest) {
+  if (isProductionConfigurationInvalid()) {
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Konfigurasi akses production belum lengkap." }, { status: 503 });
+    }
+    return new NextResponse("Konfigurasi akses production belum lengkap.", { status: 503 });
+  }
+
   const settings = getAccessSettings();
   if (!settings) return NextResponse.next();
 
   const path = request.nextUrl.pathname;
-  if (path === "/login" || path === "/api/access" || path.startsWith("/_next")) {
+  if (path === "/login" || path === "/api/access" || path === "/api/blob/upload" || path === "/api/blob/cleanup" || path.startsWith("/_next/") || path === "/favicon.ico") {
     return NextResponse.next();
   }
 
@@ -26,5 +31,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
