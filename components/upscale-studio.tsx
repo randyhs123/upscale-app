@@ -293,7 +293,7 @@ export function UpscaleStudio() {
     : "lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]";
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-6xl content-start gap-4 px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:px-8">
+    <main className="mx-auto grid min-h-dvh w-full max-w-6xl content-start gap-4 overflow-x-clip px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 sm:gap-4 sm:pb-5">
         <Link className="text-base font-semibold tracking-tight text-foreground-intense sm:text-lg" href="/" aria-label="Al Hayaa Studio beranda">
           Al Hayaa <span className="text-primary">Studio</span>
@@ -315,13 +315,12 @@ export function UpscaleStudio() {
         {view === "upscale" && !focusedView ? (
           <aside className="grid content-start gap-3 pt-0 sm:gap-5 sm:pt-2 lg:sticky lg:top-8">
             <div className="grid gap-2 sm:gap-4">
-              <h1 id="studio-title" className="max-w-md text-3xl font-semibold leading-tight tracking-[-0.04em] text-foreground-intense sm:text-5xl">Perbesar foto dengan hasil yang siap dipakai.</h1>
-              <p className="max-w-md text-sm leading-6 text-foreground-muted sm:text-base sm:leading-7">Pilih foto, tentukan skala, lalu biarkan AI menyempurnakan detailnya.</p>
+              <h1 id="studio-title" className="max-w-md text-3xl font-semibold leading-tight tracking-[-0.04em] text-foreground-intense sm:text-4xl">Upscale Gambar</h1>
             </div>
-            <div className="hidden flex-wrap gap-2 sm:flex">
-              <Badge variant="outline" size="sm">JPG, PNG, WebP</Badge>
-              <Badge variant="outline" size="sm">Maks. 30 MB</Badge>
-              <Badge variant="outline" size="sm">2× sampai 6×</Badge>
+            <div className="flex max-w-full flex-nowrap gap-1 overflow-x-auto pb-1 sm:gap-2">
+              <Badge variant="outline" size="sm" className="shrink-0">JPG, PNG, WebP</Badge>
+              <Badge variant="outline" size="sm" className="shrink-0">Maks. 30 MB</Badge>
+              <Badge variant="outline" size="sm" className="shrink-0">2× sampai 6×</Badge>
             </div>
           </aside>
         ) : null}

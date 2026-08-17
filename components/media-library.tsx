@@ -50,28 +50,28 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
 
   return (
     <Card frame="solid" render={<article />} className="min-w-0">
-      <CardMedia className="aspect-[4/3] bg-background-muted">
-        <Image src={imageUrl} alt={item.filename} fill unoptimized sizes="(max-width: 699px) 90vw, (max-width: 1100px) 42vw, 280px" />
+      <CardMedia className="aspect-square bg-background-muted sm:aspect-[4/3]">
+        <Image src={imageUrl} alt={item.filename} fill unoptimized sizes="(max-width: 639px) 46vw, (max-width: 1100px) 42vw, 280px" />
       </CardMedia>
-      <CardHeader className="gap-2">
-        <CardTitle className="truncate text-base" title={item.filename}>{item.filename}</CardTitle>
-        <CardDescription className="truncate">{item.model}</CardDescription>
-        <div className="flex flex-wrap gap-2">
+      <CardHeader className="gap-1 p-3 sm:gap-2 sm:p-4">
+        <CardTitle className="truncate text-sm sm:text-base" title={item.filename}>{item.filename}</CardTitle>
+        <CardDescription className="truncate text-xs sm:text-sm">{item.model}</CardDescription>
+        <div className="flex flex-wrap gap-1 sm:gap-2">
           <Badge variant="soft" size="sm">{item.scale}</Badge>
           <Badge variant="outline" size="sm">{formatBytes(item.size)}</Badge>
           <Badge variant="outline" size="sm">{formatDate(item.createdAt)}</Badge>
         </div>
       </CardHeader>
-      <CardFooter className="justify-between">
+      <CardFooter className="grid grid-cols-2 gap-1 p-3 sm:flex sm:justify-between sm:gap-2 sm:p-4">
         <a
-          className={buttonVariants({ variant: "soft", size: "sm" })}
+          className={`${buttonVariants({ variant: "soft", size: "sm" })} w-full justify-center sm:w-auto`}
           href={`${imageUrl}?download=1`}
           download={item.filename}
         >
           <FileDownload data-icon="start" />
           Unduh
         </a>
-        <Button type="button" variant="ghost" size="sm" className="text-error-intense hover:bg-error-subtle" onClick={() => onDelete(item.id)}>
+        <Button type="button" variant="ghost" size="sm" className="w-full justify-center text-error-intense hover:bg-error-subtle sm:w-auto" onClick={() => onDelete(item.id)}>
           <Trash data-icon="start" />
           Hapus
         </Button>
@@ -82,9 +82,9 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
 
 function LoadingCard() {
   return (
-    <Card frame="solid">
-      <Skeleton className="aspect-[4/3] rounded-(--card-radius)" />
-      <CardHeader>
+    <Card frame="solid" className="min-w-0">
+      <Skeleton className="aspect-square rounded-(--card-radius) sm:aspect-[4/3]" />
+      <CardHeader className="p-3 sm:p-4">
         <Skeleton className="h-5 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
       </CardHeader>
@@ -146,14 +146,14 @@ export function MediaLibrary() {
 
   return (
     <>
-      <section className="grid gap-6 p-4 sm:gap-8 sm:p-6" aria-labelledby="library-title">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <section className="grid gap-4 p-3 sm:gap-8 sm:p-6" aria-labelledby="library-title">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid gap-1">
             <div className="flex items-center gap-3">
-              <h2 id="library-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Library</h2>
+              <h2 id="library-title" className="text-xl font-semibold tracking-tight text-foreground-intense sm:text-2xl">Library</h2>
               <Badge variant="primary" size="sm">Privat</Badge>
             </div>
-            <p className="text-sm text-foreground-muted">
+            <p className="text-xs text-foreground-muted sm:text-sm">
               {items.length} foto{items.length ? `, ${formatBytes(totalSize)}` : ""} tersimpan.
             </p>
           </div>
@@ -174,25 +174,25 @@ export function MediaLibrary() {
         ) : null}
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3" aria-live="polite">
             {[0, 1, 2].map((item) => <LoadingCard key={item} />)}
           </div>
         ) : null}
 
         {!loading && !items.length ? (
           <Card frame={false} className="border-dashed" render={<div />}>
-            <CardHeader className="items-center text-center">
+            <CardHeader className="items-center p-4 text-center sm:p-6">
               <div className="grid size-12 place-items-center rounded-full bg-primary-subtle text-primary">
                 <CircleCheck className="size-6" />
               </div>
-              <CardTitle render={<h3 />}>Belum ada hasil upscale</CardTitle>
+              <CardTitle className="text-sm sm:text-base" render={<h3 />}>Belum ada hasil upscale</CardTitle>
               <CardDescription>Hasil berikutnya akan tersimpan otomatis di Library.</CardDescription>
             </CardHeader>
           </Card>
         ) : null}
 
         {items.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3">
             {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
           </div>
         ) : null}
