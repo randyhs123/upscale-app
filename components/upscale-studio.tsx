@@ -424,13 +424,14 @@ export function UpscaleStudio() {
               {error ? <div className="border-t border-border p-4 sm:px-6"><StatusAlert variant="error" title="Gagal">{error}</StatusAlert></div> : null}
               {notice ? <div className="border-t border-border p-4 sm:px-6"><StatusAlert variant="success" title="Info">{notice}</StatusAlert></div> : null}
 
-              <div className="border-t border-border p-4 sm:p-6">
+              <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(15_23_42_/_0.08)] backdrop-blur sm:static sm:border-t sm:bg-transparent sm:p-6 sm:pb-6 sm:shadow-none sm:backdrop-blur-none">
                 <Button type="button" size="md" className="w-full" onClick={start} disabled={!file || isSubmitting || processing || isCancelling} focusableWhenDisabled>
                   {isSubmitting ? <Spinner variant="dots" currentColor data-icon="start" aria-label="Mengunggah foto" /> : <Wand data-icon="start" />}
                   {isSubmitting ? "Mengunggah foto" : "Mulai upscale"}
                   {!isSubmitting ? <ArrowRight data-icon="end" /> : null}
                 </Button>
               </div>
+              <div className="h-24 sm:hidden" aria-hidden="true" />
             </>
           ) : null}
 
