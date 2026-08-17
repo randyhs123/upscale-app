@@ -290,7 +290,7 @@ export function UpscaleStudio() {
     ? "lg:w-full lg:max-w-none"
     : focusedView
     ? "lg:mx-auto lg:w-full lg:max-w-3xl"
-    : "lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]";
+    : "lg:grid-cols-1";
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-6xl content-start gap-4 overflow-x-clip px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:px-8">
@@ -310,11 +310,11 @@ export function UpscaleStudio() {
         </Tabs>
       </header>
 
-      <section className={`grid items-start gap-4 sm:gap-8 ${sectionLayout}`} aria-labelledby="studio-title">
+      <section className={`grid items-start gap-4 sm:gap-6 ${sectionLayout}`} aria-labelledby="studio-title">
         {focusedView ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
         {view === "upscale" && !focusedView ? (
-          <aside className="grid content-start gap-3 pt-0 sm:gap-5 sm:pt-2 lg:sticky lg:top-8">
-            <div className="grid gap-2 sm:gap-4">
+          <aside className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+            <div className="grid gap-2 sm:gap-3">
               <h1 id="studio-title" className="max-w-md text-3xl font-semibold leading-tight tracking-[-0.04em] text-foreground-intense sm:text-4xl">Upscale Gambar</h1>
             </div>
             <div className="flex max-w-full flex-nowrap gap-1 overflow-x-auto pb-1 sm:gap-2">
