@@ -62,7 +62,7 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
           <Badge variant="outline" size="sm">{formatDate(item.createdAt)}</Badge>
         </div>
       </CardHeader>
-      <CardFooter className="grid grid-cols-2 gap-1 p-3 sm:flex sm:justify-between sm:gap-2 sm:p-4">
+      <CardFooter className="flex-col items-stretch gap-1 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:p-4">
         <a
           className={`${buttonVariants({ variant: "soft", size: "sm" })} w-full justify-center sm:w-auto`}
           href={`${imageUrl}?download=1`}
