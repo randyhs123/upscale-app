@@ -24,12 +24,13 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { GridStudio } from "@/components/grid-studio";
 import { MediaLibrary } from "@/components/media-library";
 import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion, isImageScale } from "@/lib/prediction";
 
 type Job = { id: string; status: string; output?: string | string[]; error?: string };
 type StoredJob = Job & { createdAt: number };
-type StudioView = "upscale" | "library";
+type StudioView = "upscale" | "grid" | "library";
 type LibrarySaveState = "idle" | "saving" | "saved" | "error";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -206,6 +207,12 @@ export function UpscaleStudio() {
     setUploadProgress(0);
   }, []);
 
+  const handleGridUpscale = useCallback((gridFile: File) => {
+    applyFile(gridFile);
+    setNotice("Grid siap di-upscale. Pilih skala dan jenis gambar, lalu mulai proses.");
+    setView("upscale");
+  }, [applyFile]);
+
   const selectFile = useCallback((event: ChangeEvent<HTMLInputElement>) => applyFile(event.target.files?.[0] ?? null), [applyFile]);
   const dropFile = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -286,7 +293,7 @@ export function UpscaleStudio() {
     if (target === "process") return stage === "process" ? "text-primary" : "text-foreground-muted";
     return job?.status === "succeeded" ? "text-success-intense" : "text-foreground-muted";
   };
-  const sectionLayout = view === "library"
+  const sectionLayout = view === "library" || view === "grid"
     ? "lg:w-full lg:max-w-none"
     : focusedView
     ? "lg:mx-auto lg:w-full lg:max-w-3xl"
@@ -300,18 +307,20 @@ export function UpscaleStudio() {
         </Link>
         <Tabs
           value={view}
-          onValueChange={(value) => { if ((value === "upscale" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
+          onValueChange={(value) => { if ((value === "upscale" || value === "grid" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
           aria-label="Navigasi studio"
         >
           <TabsList variant="pill" size="sm">
             <TabsTrigger value="upscale">Upscale</TabsTrigger>
+            <TabsTrigger value="grid">Grid</TabsTrigger>
             <TabsTrigger value="library" disabled={isWorking}>Library</TabsTrigger>
           </TabsList>
         </Tabs>
       </header>
 
       <section className={`grid items-start gap-4 sm:gap-6 ${sectionLayout}`} aria-labelledby="studio-title">
-        {focusedView ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
+        {view === "grid" ? <h1 id="studio-title" className="sr-only">Grid foto</h1> : null}
+        {focusedView && view !== "grid" ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
         {view === "upscale" && !focusedView ? (
           <aside className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div className="grid gap-2 sm:gap-3">
@@ -325,7 +334,8 @@ export function UpscaleStudio() {
           </aside>
         ) : null}
 
-        <Card frame="solid" className="min-w-0 overflow-hidden" aria-label={view === "library" ? "Library hasil upscale" : focusedView ? "Status perbesar foto" : "Form perbesar foto"}>
+        <Card frame="solid" className="min-w-0 overflow-hidden" aria-label={view === "library" ? "Library hasil upscale" : view === "grid" ? "Grid foto" : focusedView ? "Status perbesar foto" : "Form perbesar foto"}>
+          {view === "grid" ? <GridStudio onUpscale={handleGridUpscale} /> : null}
           {view === "library" ? <MediaLibrary /> : null}
 
           {showSetup ? (

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { BackgroundPattern } from "@appica/ui-react";
 import { ThemeProvider } from "@appica/ui-react/providers/theme-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Al Hayaa Studio",
-  description: "Studio privat untuk memperbesar foto dengan hasil siap cetak.",
+  description: "Studio privat untuk memperbesar foto dan menyiapkan susunan cetak.",
   robots: { index: false, follow: false },
 };
 
@@ -19,7 +20,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="id" suppressHydrationWarning>
       <body className="min-h-dvh bg-background-subtle font-sans text-foreground antialiased">
         <ThemeProvider defaultTheme="light" enableSystem>
-          {children}
+          <BackgroundPattern variant="dots" cellSize={16} className="min-h-dvh">
+            {children}
+          </BackgroundPattern>
         </ThemeProvider>
       </body>
     </html>

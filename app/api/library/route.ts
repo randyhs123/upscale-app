@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { clearMedia, deleteMedia, listMediaItems, storeRemoteMedia } from "@/lib/media-storage";
+import { clearMedia, deleteMedia, listMediaItems, storeLocalMedia, storeRemoteMedia } from "@/lib/media-storage";
 import { isPredictionId, predictionUrl } from "@/lib/prediction";
 import { hasValidSession } from "@/lib/security";
 
 export const maxDuration = 120;
+const LOCAL_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const LOCAL_IMAGE_LIMIT = 100 * 1024 * 1024;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -20,6 +22,32 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!(await hasValidSession(request))) return jsonError("Sesi sudah berakhir. Masuk lagi.", 401);
+
+  if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+    try {
+      const formData = await request.formData();
+      const file = formData.get("file");
+      const model = formData.get("model");
+      const scale = formData.get("scale");
+      if (!(file instanceof File) || !LOCAL_IMAGE_TYPES.has(file.type) || file.size === 0 || file.size > LOCAL_IMAGE_LIMIT
+        || typeof model !== "string" || model.length > 80
+        || typeof scale !== "string" || scale.length > 8) {
+        return jsonError("File Library tidak valid.", 400);
+      }
+      const item = await storeLocalMedia({
+        data: new Uint8Array(await file.arrayBuffer()),
+        mime: file.type,
+        filename: file.name || "grid-result",
+        model,
+        scale,
+      });
+      return NextResponse.json({ item }, { status: 201 });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Hasil belum dapat disimpan.";
+      return jsonError(message, message.includes("Batas penyimpanan") ? 507 : 502);
+    }
+  }
+
   if (!process.env.REPLICATE_API_TOKEN) return jsonError("REPLICATE_API_TOKEN belum disetel.", 500);
 
   let body: { predictionId?: unknown; filename?: unknown; model?: unknown; scale?: unknown };

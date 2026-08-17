@@ -101,6 +101,47 @@ export async function storeRemoteMedia(input: { id: string; output: string; file
   }
 }
 
+export async function storeLocalMedia(input: { data: Uint8Array; mime: string; filename: string; model: string; scale: string }) {
+  const extension = MIME_EXTENSIONS[input.mime];
+  if (!extension) throw new Error("Format file hasil tidak didukung.");
+  if (!input.data.byteLength) throw new Error("File hasil kosong.");
+
+  await mkdir(storageDirectory(), { recursive: true });
+  const currentSize = (await listMediaItems()).reduce((total, item) => total + item.size, 0);
+  if (currentSize + input.data.byteLength > storageLimit()) throw new Error("Batas penyimpanan Library tercapai.");
+
+  const id = `grid-${crypto.randomUUID()}`;
+  const file = `${id}.${extension}`;
+  const finalPath = path.join(/* turbopackIgnore: true */ storageDirectory(), file);
+  const temporaryPath = `${finalPath}.${crypto.randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryPath, input.data, { flag: "wx" });
+    const fileStat = await stat(temporaryPath);
+    if (currentSize + fileStat.size > storageLimit()) throw new Error("Batas penyimpanan Library tercapai.");
+    await rename(temporaryPath, finalPath);
+
+    const baseName = input.filename.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "grid";
+    const item: StoredMediaItem = {
+      id,
+      file,
+      filename: `${baseName}.${extension}`,
+      createdAt: Date.now(),
+      model: input.model.slice(0, 80),
+      scale: input.scale.slice(0, 8),
+      size: fileStat.size,
+      mime: input.mime,
+    };
+    const temporaryMetadata = `${metadataPath(id)}.tmp`;
+    await writeFile(temporaryMetadata, JSON.stringify(item), { mode: 0o600 });
+    await rename(temporaryMetadata, metadataPath(id));
+    return publicItem(item);
+  } catch (error) {
+    await unlink(temporaryPath).catch(() => undefined);
+    await unlink(finalPath).catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function mediaFile(id: string) {
   const item = await readStoredItem(id);
   const filePath = path.join(/* turbopackIgnore: true */ storageDirectory(), item.file);

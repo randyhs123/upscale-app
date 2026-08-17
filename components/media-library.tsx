@@ -185,8 +185,8 @@ export function MediaLibrary() {
               <div className="grid size-12 place-items-center rounded-full bg-primary-subtle text-primary">
                 <CircleCheck className="size-6" />
               </div>
-              <CardTitle className="text-sm sm:text-base" render={<h3 />}>Belum ada hasil upscale</CardTitle>
-              <CardDescription>Hasil berikutnya akan tersimpan otomatis di Library.</CardDescription>
+              <CardTitle className="text-sm sm:text-base" render={<h3 />}>Belum ada hasil tersimpan</CardTitle>
+              <CardDescription>Hasil upscale dan grid yang Anda simpan akan muncul di sini.</CardDescription>
             </CardHeader>
           </Card>
         ) : null}
