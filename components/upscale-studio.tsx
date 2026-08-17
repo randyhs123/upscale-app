@@ -1,10 +1,31 @@
 "use client";
 
+import { Alert, AlertDescription, AlertIcon, AlertTitle } from "@appica/ui-react/alert";
+import { Badge } from "@appica/ui-react/badge";
+import { Button, buttonVariants } from "@appica/ui-react/button";
+import { Card, CardFooter, CardMedia } from "@appica/ui-react/card";
+import { Progress } from "@appica/ui-react/progress";
+import { Radio } from "@appica/ui-react/radio";
+import { RadioGroup } from "@appica/ui-react/radio-group";
+import { Spinner } from "@appica/ui-react/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@appica/ui-react/tabs";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CircleCheck,
+  CircleX,
+  CloudUpload,
+  FileDownload,
+  FileUpload,
+  Refresh,
+  Sparkles,
+  Wand,
+} from "@appica/icons-react";
 import Image from "next/image";
-import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MediaLibrary } from "@/components/media-library";
-import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion } from "@/lib/prediction";
+import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion, isImageScale } from "@/lib/prediction";
 
 type Job = { id: string; status: string; output?: string | string[]; error?: string };
 type StoredJob = Job & { createdAt: number };
@@ -20,9 +41,9 @@ const SCALE_OPTIONS = [
   { value: "6x", label: "6×", detail: "Untuk hasil sangat besar" },
 ] as const;
 const MODEL_OPTIONS = [
-  { value: "General - RealESRGANplus", label: "General Plus", detail: "Rekomendasi untuk pattern, artwork, dan tekstur" },
-  { value: "Anime - anime6B", label: "Anime / ilustrasi", detail: "Untuk artwork cartoon/anime dengan garis tegas" },
-  { value: "General - v3", label: "General v3", detail: "Lebih ringan dengan detail lebih lembut" },
+  { value: "General - RealESRGANplus", label: "General Plus", detail: "Pattern, artwork, dan tekstur" },
+  { value: "Anime - anime6B", label: "Anime / ilustrasi", detail: "Anime, garis tegas" },
+  { value: "General - v3", label: "General v3", detail: "Detail lebih lembut dan ringan" },
 ] as const satisfies ReadonlyArray<{ value: RealEsrganVersion; label: string; detail: string }>;
 
 function outputUrl(output?: string | string[]) {
@@ -30,9 +51,11 @@ function outputUrl(output?: string | string[]) {
   if (Array.isArray(output) && /^https:\/\//i.test(output[0] ?? "")) return output[0] ?? null;
   return null;
 }
+
 function formatSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(size >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
 }
+
 function isFinished(status?: string) {
   return ["succeeded", "failed", "canceled", "aborted"].includes(status ?? "");
 }
@@ -43,17 +66,15 @@ function outputFilename(sourceName: string | undefined, mime: string, scale: str
   return `${base}-${scale}-upscaled.${extension}`;
 }
 
-function IconAlert() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 9v4m0 4h.01M5.07 19h13.86a2 2 0 0 0 1.74-3L13.74 4a2 2 0 0 0-3.48 0L3.33 16a2 2 0 0 0 1.74 3Z" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-}
-function IconCheck() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-}
-function IconDownload() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-}
-function IconRefresh() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+function StatusAlert({ variant, title, children }: { variant: "error" | "success" | "info"; title: string; children: React.ReactNode }) {
+  const Icon = variant === "success" ? CircleCheck : variant === "info" ? Sparkles : AlertTriangle;
+  return (
+    <Alert variant={variant} layout="inline">
+      <AlertIcon><Icon /></AlertIcon>
+      <AlertTitle as="div">{title}</AlertTitle>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
+  );
 }
 
 export function UpscaleStudio() {
@@ -77,7 +98,6 @@ export function UpscaleStudio() {
   const helpId = useId();
 
   useEffect(() => {
-    // Remove jobs persisted by the previous version.
     window.localStorage.removeItem("upscale-active-job");
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (!saved) return;
@@ -130,7 +150,7 @@ export function UpscaleStudio() {
   const isWorking = isSubmitting || processing;
   const focusedView = view === "library" || isWorking || Boolean(job && isFinished(job.status));
   const showSetup = view === "upscale" && !focusedView;
-  const selectedModelLabel = MODEL_OPTIONS.find((option) => option.value === modelVersion)?.label ?? "Real-ESRGAN";
+  const selectedModelLabel = MODEL_OPTIONS.find((option) => option.value === modelVersion)?.label ?? "AI";
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -187,7 +207,7 @@ export function UpscaleStudio() {
   }, []);
 
   const selectFile = useCallback((event: ChangeEvent<HTMLInputElement>) => applyFile(event.target.files?.[0] ?? null), [applyFile]);
-  const dropFile = useCallback((event: DragEvent<HTMLLabelElement>) => {
+  const dropFile = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
     applyFile(event.dataTransfer.files?.[0] ?? null);
@@ -205,7 +225,7 @@ export function UpscaleStudio() {
     try {
       const response = await submitDirectlyToReplicate(file, modelVersion);
       const result = (await response.json()) as Job & { error?: string };
-      if (!response.ok || !result.id) throw new Error(result.error ?? "Real-ESRGAN belum bisa memulai proses.");
+      if (!response.ok || !result.id) throw new Error(result.error ?? "AI belum bisa memulai proses.");
       setJob(result);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Foto belum dapat diproses.");
@@ -239,9 +259,7 @@ export function UpscaleStudio() {
     setError("");
     setIsCancelling(true);
     try {
-      const response = await fetch(`/api/predictions/${encodeURIComponent(job.id)}/cancel`, {
-        method: "POST",
-      });
+      const response = await fetch(`/api/predictions/${encodeURIComponent(job.id)}/cancel`, { method: "POST" });
       const result = (await response.json()) as { status?: string; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Proses belum bisa dibatalkan.");
       setJob((current) => (current ? { ...current, status: result.status ?? "canceled" } : null));
@@ -263,70 +281,247 @@ export function UpscaleStudio() {
     : "Memproses foto";
   const statusDetail = isCancelling ? "Mohon tunggu sebentar." : stage === "upload" ? "Foto sedang dikirim dengan aman." : stage === "prepare" ? "AI sedang menyiapkan foto Anda." : "Foto sedang diproses. Biasanya perlu beberapa saat.";
   const stageClass = (target: "upload" | "prepare" | "process" | "done") => {
-    if (target === "upload") return stage === "upload" ? "is-now" : stage === "prepare" || stage === "process" ? "is-done" : "";
-    if (target === "prepare") return stage === "prepare" ? "is-now" : stage === "process" ? "is-done" : "";
-    if (target === "process") return stage === "process" ? "is-now" : "";
-    if (target === "done") return job?.status === "succeeded" ? "is-done" : "";
-    return "";
+    if (target === "upload") return stage === "upload" ? "text-primary" : stage === "prepare" || stage === "process" ? "text-success-intense" : "text-foreground-muted";
+    if (target === "prepare") return stage === "prepare" ? "text-primary" : stage === "process" ? "text-success-intense" : "text-foreground-muted";
+    if (target === "process") return stage === "process" ? "text-primary" : "text-foreground-muted";
+    return job?.status === "succeeded" ? "text-success-intense" : "text-foreground-muted";
   };
+  const sectionLayout = view === "library"
+    ? "lg:w-full lg:max-w-none"
+    : focusedView
+    ? "lg:mx-auto lg:w-full lg:max-w-3xl"
+    : "lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]";
 
   return (
-    <main className="studio-shell">
-      <div className="studio-nameplate">
-        <Link className="wordmark" href="/" aria-label="Upscale by Harun Studio beranda">Upscale <span>by Harun Studio</span></Link>
-        <nav className="studio-nav" aria-label="Navigasi studio">
-          <button type="button" className={view === "upscale" ? "is-active" : ""} aria-pressed={view === "upscale"} onClick={() => setView("upscale")}>Upscale</button>
-          <button type="button" className={view === "library" ? "is-active" : ""} aria-pressed={view === "library"} disabled={isWorking} onClick={() => setView("library")}>Library</button>
-        </nav>
-      </div>
+    <main className="mx-auto grid min-h-dvh w-full max-w-6xl content-start gap-4 px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 sm:gap-4 sm:pb-5">
+        <Link className="text-base font-semibold tracking-tight text-foreground-intense sm:text-lg" href="/" aria-label="Al Hayaa Studio beranda">
+          Al Hayaa <span className="text-primary">Studio</span>
+        </Link>
+        <Tabs
+          value={view}
+          onValueChange={(value) => { if ((value === "upscale" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
+          aria-label="Navigasi studio"
+        >
+          <TabsList variant="pill" size="sm">
+            <TabsTrigger value="upscale">Upscale</TabsTrigger>
+            <TabsTrigger value="library" disabled={isWorking}>Library</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </header>
 
-      <section className={`studio-grid${focusedView ? " is-focused" : ""}`} aria-labelledby="studio-title">
+      <section className={`grid items-start gap-4 sm:gap-8 ${sectionLayout}`} aria-labelledby="studio-title">
         {focusedView ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
-        {view === "upscale" && !focusedView ? <aside className="intro-panel">
-          <h1 id="studio-title" className="hero-title">Perbesar foto<br />dengan <em>mudah.</em></h1>
-          <p className="hero-copy">Pilih foto, pilih ukuran, lalu tekan tombol mulai. Sesederhana itu.</p>
-          <p className="hero-meta"><span><b>Format</b> · JPG, PNG, WebP</span><span><b>Batas</b> · 30 MB</span></p>
-        </aside> : null}
+        {view === "upscale" && !focusedView ? (
+          <aside className="grid content-start gap-3 pt-0 sm:gap-5 sm:pt-2 lg:sticky lg:top-8">
+            <div className="grid gap-2 sm:gap-4">
+              <h1 id="studio-title" className="max-w-md text-3xl font-semibold leading-tight tracking-[-0.04em] text-foreground-intense sm:text-5xl">Perbesar foto dengan hasil yang siap dipakai.</h1>
+              <p className="max-w-md text-sm leading-6 text-foreground-muted sm:text-base sm:leading-7">Pilih foto, tentukan skala, lalu biarkan AI menyempurnakan detailnya.</p>
+            </div>
+            <div className="hidden flex-wrap gap-2 sm:flex">
+              <Badge variant="outline" size="sm">JPG, PNG, WebP</Badge>
+              <Badge variant="outline" size="sm">Maks. 30 MB</Badge>
+              <Badge variant="outline" size="sm">2× sampai 6×</Badge>
+            </div>
+          </aside>
+        ) : null}
 
-        <section className={`work-panel${focusedView ? " is-focused" : ""}`} aria-label={view === "library" ? "Library hasil upscale" : focusedView ? "Status perbesar foto" : "Form perbesar foto"}>
+        <Card frame="solid" className="min-w-0 overflow-hidden" aria-label={view === "library" ? "Library hasil upscale" : focusedView ? "Status perbesar foto" : "Form perbesar foto"}>
           {view === "library" ? <MediaLibrary /> : null}
-          {showSetup ? <>
-          <div className="section">
-            <div className="section-head"><p className="section-number">Pilih foto</p><p className="section-hint">{file ? "Siap diproses" : "Belum ada foto"}</p></div>
-            <label className={`drop-zone${file ? " has-file" : ""}${isDragging ? " is-dragging" : ""}`} htmlFor="source-file" aria-describedby={helpId} onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={() => setIsDragging(false)} onDrop={dropFile}>
-              <div className="drop-row"><span className="drop-prompt">{file ? "Ganti foto" : "Pilih foto"}</span><span className="drop-action">{file ? "Pilih foto lain" : "Pilih file"}</span></div>
-              <p className="drop-detail">{file ? `${file.name}, ${formatSize(file.size)}` : "JPG, PNG, atau WebP. Maksimal 30 MB."}</p>
-              {file && !previewUrl ? <div className="file-line" aria-hidden="true"><span className="file-name">{file.name}</span><span className="file-meta">{formatSize(file.size)}</span></div> : null}
-              <input id="source-file" ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={helpId} disabled={isWorking} onChange={selectFile} />
-            </label>
-            {previewUrl ? <div className="preview-frame" aria-hidden="true"><Image alt="" src={previewUrl} unoptimized fill sizes="320px" style={{ objectFit: "contain" }} /></div> : null}
-            <p id={helpId} className="field-hint">Foto tidak dikirim sebelum Anda menekan tombol mulai.</p>
-          </div>
 
-          <div className="section">
-            <div className="section-head"><p className="section-number">Ukuran hasil</p><p className="section-hint">Seberapa besar?</p></div>
-            <fieldset className="specs"><legend className="sr-only">Skala pembesaran</legend>{SCALE_OPTIONS.map((option) => <label key={option.value} className="spec-row"><input type="radio" name="scale" value={option.value} checked={scale === option.value} disabled={isWorking} onChange={() => setScale(option.value)} /><span className="marker" aria-hidden="true" /><span><span className="spec-label">{option.label}</span><span className="spec-detail">{option.detail}</span></span></label>)}</fieldset>
-          </div>
+          {showSetup ? (
+            <>
+              <section className="grid gap-4 p-4 sm:gap-6 sm:p-6" aria-labelledby="choose-photo-title">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="grid gap-1">
+                    <h2 id="choose-photo-title" className="text-xl font-semibold tracking-tight text-foreground-intense">Pilih foto</h2>
+                    <p className="text-sm text-foreground-muted">Pilih satu foto.</p>
+                  </div>
+                  <Badge variant={file ? "success" : "outline"} size="sm">{file ? "Siap" : "Menunggu foto"}</Badge>
+                </div>
 
-          <div className="section">
-            <div className="section-head"><p className="section-number">Jenis gambar</p><p className="section-hint">Pilih model AI</p></div>
-            <fieldset className="specs"><legend className="sr-only">Preset Real-ESRGAN</legend>{MODEL_OPTIONS.map((option) => <label key={option.value} className="spec-row"><input type="radio" name="model-version" value={option.value} checked={modelVersion === option.value} disabled={isWorking} onChange={() => setModelVersion(option.value)} /><span className="marker" aria-hidden="true" /><span><span className="spec-label">{option.label}</span><span className="spec-detail">{option.detail}</span></span></label>)}</fieldset>
-            <p className="field-hint">Untuk pattern/ilustrasi seperti contoh Anda, gunakan General Plus. Anime cocok untuk gaya cartoon/anime.</p>
-          </div>
+                <div
+                  className={`grid justify-items-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center transition-colors sm:gap-4 sm:p-8 ${isDragging ? "border-primary bg-primary-subtle" : "border-border-strong bg-background-subtle hover:border-primary"}`}
+                  aria-describedby={helpId}
+                  onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={dropFile}
+                >
+                  <div className="grid size-12 place-items-center rounded-xl bg-primary-subtle text-primary sm:size-14 sm:rounded-2xl">
+                    <CloudUpload className="size-6 sm:size-7" />
+                  </div>
+                  <div className="grid gap-1">
+                    <p className="max-w-full truncate font-semibold text-foreground-intense">{file ? file.name : "Tarik foto ke sini"}</p>
+                    <p className="text-xs text-foreground-muted sm:text-sm">{file ? formatSize(file.size) : "Atau pilih dari perangkat"}</p>
+                  </div>
+                  <Button type="button" variant="primary" size="sm" disabled={isWorking} onClick={() => inputRef.current?.click()}>
+                    <FileUpload data-icon="start" />
+                    {file ? "Ganti foto" : "Pilih file"}
+                  </Button>
+                  <input id="source-file" ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={helpId} disabled={isWorking} onChange={selectFile} />
+                </div>
 
-          {error ? <div className="section" style={{ paddingBlock: 0, borderTop: 0 }}><p className="alert is-error" role="alert"><IconAlert /><span><b>Gagal:</b> {error}</span></p></div> : null}
-          {notice ? <div className="section" style={{ paddingBlock: 0, borderTop: 0 }}><p className="alert is-notice" role="status"><IconCheck /><span><b>Info:</b> {notice}</span></p></div> : null}
-          <div className="section" style={{ borderTop: 0 }}><button type="button" className="btn btn-primary btn-block" onClick={start} disabled={!file || isSubmitting || processing || isCancelling}><span>Mulai upscale foto</span></button></div>
-          </> : null}
+                {previewUrl ? (
+                  <Card frame={false} className="mx-auto w-full max-w-sm" render={<div />}>
+                    <CardMedia className="aspect-[4/3] bg-background-muted">
+                      <Image alt="Pratinjau foto yang dipilih" src={previewUrl} unoptimized fill sizes="320px" className="object-contain" />
+                    </CardMedia>
+                  </Card>
+                ) : null}
+                <p id={helpId} className="sr-only">Foto akan dikirim saat proses dimulai.</p>
+              </section>
 
-          {view === "upscale" && isWorking ? <div className="section section-focus"><div className="section-head"><p className="section-number">Sedang diproses</p><p className="section-hint">Mohon tunggu</p></div><div className="process-summary">{previewUrl ? <span className="process-thumb" aria-hidden="true"><Image alt="" src={previewUrl} unoptimized fill sizes="56px" style={{ objectFit: "cover" }} /></span> : null}<span className="process-file"><b>{file?.name ?? "Foto Anda"}</b><small>{selectedModelLabel}, {scale}</small></span></div>{error ? <p className="alert is-error" role="alert"><IconAlert /><span><b>Perhatian:</b> {error}</span></p> : null}<div className="process" aria-live="polite" aria-busy="true"><div className="process-head"><p className="process-status">{statusTitle}</p><p className="process-pct">{typeof progressPct === "number" ? `${progressPct}%` : "..."}</p></div><div className={`progress${progressPct === null ? " is-indeterminate" : ""}`} role="presentation"><span style={typeof progressPct === "number" ? { width: `${progressPct}%` } : undefined} /></div><ol className="stages"><li className={stageClass("upload")}><span className="num">01</span> Unggah</li><li className={stageClass("prepare")}><span className="num">02</span> Siapkan</li><li className={stageClass("process")}><span className="num">03</span> Proses</li><li className={stageClass("done")}><span className="num">04</span> Hasil</li></ol><p className="field-hint">{statusDetail}</p><div className="process-foot">{processing ? <button className="text-link is-danger" disabled={isCancelling} onClick={cancel} type="button">{isCancelling ? "Membatalkan..." : "Batalkan proses"}</button> : <span />}</div></div></div> : null}
+              <section className="grid gap-6 border-t border-border p-4 sm:p-6" aria-labelledby="settings-title">
+                <div className="grid gap-1">
+                  <h2 id="settings-title" className="text-xl font-semibold tracking-tight text-foreground-intense">Tentukan hasil</h2>
+                  <p className="text-sm text-foreground-muted">Sesuaikan skala dan karakter gambar sebelum diproses.</p>
+                </div>
 
-          {view === "upscale" && (job?.status === "failed" || job?.status === "aborted") ? <div className="section"><div className="result"><div className="result-head"><p className="section-number">Upscale gagal</p><h2 className="result-title is-error">Foto belum berhasil diproses</h2></div><p className="result-copy">{job.error ?? "Foto tidak dapat diselesaikan. Coba lagi dengan foto berbeda."}</p><div className="result-row"><button type="button" className="btn btn-secondary" onClick={() => setJob(null)}><IconRefresh /><span>Coba lagi</span></button></div></div></div> : null}
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="grid content-start gap-3">
+                    <div>
+                      <p id="scale-label" className="font-medium text-foreground-intense">Ukuran hasil</p>
+                      <p className="text-xs text-foreground-muted">Semakin besar, semakin lama prosesnya.</p>
+                    </div>
+                    <RadioGroup aria-labelledby="scale-label" value={scale} onValueChange={(value) => { if (isImageScale(value)) setScale(value); }} className="grid gap-2">
+                      {SCALE_OPTIONS.map((option) => (
+                        <Card key={option.value} frame={false} render={<label />} className={`cursor-pointer transition-colors ${scale === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
+                          <div className="flex items-center gap-3">
+                            <Radio value={option.value} disabled={isWorking} />
+                            <span className="grid gap-0.5">
+                              <span className="font-medium text-foreground-intense">{option.label}</span>
+                              <span className="text-xs text-foreground-muted">{option.detail}</span>
+                            </span>
+                          </div>
+                        </Card>
+                      ))}
+                    </RadioGroup>
+                  </div>
 
-          {view === "upscale" && job?.status === "canceled" ? <div className="section"><div className="result"><div className="result-head"><p className="section-number">Proses dibatalkan</p><h2 className="result-title">Tidak diproses</h2></div><p className="result-copy">Proses dihentikan sebelum selesai. Pilih foto baru untuk memulai lagi.</p><div className="result-row"><button type="button" className="btn btn-secondary" onClick={() => setJob(null)}><IconRefresh /><span>Tutup</span></button></div></div></div> : null}
+                  <div className="grid content-start gap-3">
+                    <div>
+                      <p id="model-label" className="font-medium text-foreground-intense">Jenis gambar</p>
+                      <p className="text-xs text-foreground-muted">Pilih karakter detail yang paling sesuai.</p>
+                    </div>
+                    <RadioGroup aria-labelledby="model-label" value={modelVersion} onValueChange={(value) => { if (MODEL_OPTIONS.some((option) => option.value === value)) setModelVersion(value as RealEsrganVersion); }} className="grid gap-2">
+                      {MODEL_OPTIONS.map((option) => (
+                        <Card key={option.value} frame={false} render={<label />} className={`cursor-pointer transition-colors ${modelVersion === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
+                          <div className="flex items-center gap-3">
+                            <Radio value={option.value} disabled={isWorking} />
+                            <span className="grid gap-0.5">
+                              <span className="font-medium text-foreground-intense">{option.label}</span>
+                              <span className="text-xs text-foreground-muted">{option.detail}</span>
+                            </span>
+                          </div>
+                        </Card>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                </div>
+              </section>
 
-          {view === "upscale" && output ? <div className="section"><div className="result"><div className="result-head"><p className="section-number">Selesai</p><h2 className="result-title">Foto siap diunduh</h2></div><p className="result-copy">Unduh segera. Link hasil akan kedaluwarsa setelah beberapa waktu.</p><div className="preview-frame"><Image alt="Hasil upscale foto" src={output} unoptimized fill sizes="320px" style={{ objectFit: "contain" }} /></div><div className={`library-save-status is-${librarySaveState}`} role="status">{librarySaveState === "saving" ? <span>Menyimpan ke Library...</span> : null}{librarySaveState === "saved" ? <><span><IconCheck /> Tersimpan di Library</span><button type="button" className="text-link" onClick={() => setView("library")}>Lihat Library</button></> : null}{librarySaveState === "error" ? <><span>Belum tersimpan di Library.</span><button type="button" className="text-link" onClick={() => { savedOutputKey.current = ""; setSaveRetry((current) => current + 1); }}>Coba simpan</button></> : null}</div><div className="result-row"><a className="btn btn-primary" download href={output} rel="noreferrer" target="_blank"><IconDownload /><span>Unduh foto</span></a><button type="button" className="btn btn-secondary" onClick={reset}><IconRefresh /><span>Foto baru</span></button></div></div></div> : null}
-        </section>
+              {error ? <div className="border-t border-border p-4 sm:px-6"><StatusAlert variant="error" title="Gagal">{error}</StatusAlert></div> : null}
+              {notice ? <div className="border-t border-border p-4 sm:px-6"><StatusAlert variant="success" title="Info">{notice}</StatusAlert></div> : null}
+
+              <div className="border-t border-border p-4 sm:p-6">
+                <Button type="button" size="lg" className="w-full" onClick={start} disabled={!file || isSubmitting || processing || isCancelling} focusableWhenDisabled>
+                  {isSubmitting ? <Spinner variant="dots" currentColor data-icon="start" aria-label="Mengunggah foto" /> : <Wand data-icon="start" />}
+                  {isSubmitting ? "Mengunggah foto" : "Mulai upscale foto"}
+                  {!isSubmitting ? <ArrowRight data-icon="end" /> : null}
+                </Button>
+              </div>
+            </>
+          ) : null}
+
+          {view === "upscale" && isWorking ? (
+            <section className="grid gap-6 p-4 sm:p-6" aria-labelledby="process-title" aria-busy="true">
+              <div className="flex items-start gap-4">
+                {previewUrl ? (
+                  <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-background-muted">
+                    <Image alt="" src={previewUrl} unoptimized fill sizes="64px" className="object-cover" />
+                  </div>
+                ) : null}
+                <div className="grid gap-1">
+                  <Badge variant="primary" size="sm" className="w-fit">Sedang bekerja</Badge>
+                  <h2 id="process-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">{statusTitle}</h2>
+                  <p className="text-sm text-foreground-muted">{file?.name ?? "Foto Anda"}, {selectedModelLabel}, {scale}</p>
+                </div>
+              </div>
+
+              {error ? <StatusAlert variant="error" title="Perhatian">{error}</StatusAlert> : null}
+
+              <div className="grid gap-4 rounded-2xl border border-border bg-background-subtle p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="font-medium text-foreground-intense">{statusTitle}</span>
+                  <span className="text-sm tabular-nums text-primary">{typeof progressPct === "number" ? `${progressPct}%` : "..."}</span>
+                </div>
+                <Progress value={progressPct} aria-label="Kemajuan proses upscale" />
+                <ol className="grid grid-cols-4 gap-2 text-center text-xs">
+                  <li className={stageClass("upload")}><span className="block font-semibold">Unggah</span><span className="text-foreground-muted">01</span></li>
+                  <li className={stageClass("prepare")}><span className="block font-semibold">Siapkan</span><span className="text-foreground-muted">02</span></li>
+                  <li className={stageClass("process")}><span className="block font-semibold">Proses</span><span className="text-foreground-muted">03</span></li>
+                  <li className={stageClass("done")}><span className="block font-semibold">Hasil</span><span className="text-foreground-muted">04</span></li>
+                </ol>
+                <p className="text-sm text-foreground-muted">{statusDetail}</p>
+                <div className="flex justify-end">
+                  {processing ? <Button type="button" variant="ghost" size="sm" className="text-error-intense hover:bg-error-subtle" disabled={isCancelling} onClick={cancel}>{isCancelling ? "Membatalkan..." : "Batalkan proses"}</Button> : <span />}
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {view === "upscale" && (job?.status === "failed" || job?.status === "aborted") ? (
+            <section className="border-t border-border p-4 sm:p-6">
+              <StatusAlert variant="error" title="Foto belum berhasil diproses">{job.error ?? "Foto tidak dapat diselesaikan. Coba lagi dengan foto berbeda."}</StatusAlert>
+              <div className="mt-4 flex justify-end"><Button type="button" variant="secondary" onClick={() => setJob(null)}><Refresh data-icon="start" />Coba lagi</Button></div>
+            </section>
+          ) : null}
+
+          {view === "upscale" && job?.status === "canceled" ? (
+            <section className="border-t border-border p-4 sm:p-6">
+              <StatusAlert variant="info" title="Proses dibatalkan">Proses dihentikan sebelum selesai. Pilih foto baru untuk memulai lagi.</StatusAlert>
+              <div className="mt-4 flex justify-end"><Button type="button" variant="secondary" onClick={() => setJob(null)}><CircleX data-icon="start" />Tutup</Button></div>
+            </section>
+          ) : null}
+
+          {view === "upscale" && output ? (
+            <section className="grid gap-6 border-t border-border p-4 sm:p-6" aria-labelledby="result-title">
+              <div className="grid gap-1">
+                <Badge variant="success" size="sm" className="w-fit">Selesai</Badge>
+                <h2 id="result-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Foto siap diunduh</h2>
+                <p className="text-sm text-foreground-muted">Unduh segera. Link hasil Replicate dapat kedaluwarsa.</p>
+              </div>
+              <Card frame={false} className="mx-auto w-full max-w-xl" render={<div />}>
+                <CardMedia className="aspect-[4/3] bg-background-muted">
+                  <Image alt="Hasil upscale foto" src={output} unoptimized fill sizes="(max-width: 640px) 90vw, 560px" className="object-contain" />
+                </CardMedia>
+              </Card>
+
+      {librarySaveState === "saving" ? <StatusAlert variant="info" title="Menyimpan">Hasil sedang disalin ke Library.</StatusAlert> : null}
+      {librarySaveState === "saved" ? <StatusAlert variant="success" title="Tersimpan">Hasil sudah tersimpan di Library.</StatusAlert> : null}
+              {librarySaveState === "error" ? (
+                <Alert variant="error" layout="inline">
+                  <AlertIcon><AlertTriangle /></AlertIcon>
+                  <AlertTitle as="div">Belum tersimpan</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    <span>Hasil belum dapat disalin ke Library.</span>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => { savedOutputKey.current = ""; setSaveRetry((current) => current + 1); }}>Coba simpan lagi</Button>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              <CardFooter className="flex-col gap-3 p-0 sm:flex-row sm:justify-end">
+                <a className={buttonVariants({ variant: "primary", size: "md" })} download href={output} rel="noreferrer" target="_blank">
+                  <FileDownload data-icon="start" />
+                  Unduh foto
+                </a>
+                <Button type="button" variant="secondary" onClick={reset}><Refresh data-icon="start" />Foto baru</Button>
+                {librarySaveState === "saved" ? <Button type="button" variant="ghost" onClick={() => setView("library")}>Lihat Library</Button> : null}
+              </CardFooter>
+            </section>
+          ) : null}
+        </Card>
       </section>
     </main>
   );

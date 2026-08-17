@@ -1,5 +1,12 @@
 "use client";
 
+import { Alert, AlertDescription, AlertIcon, AlertTitle } from "@appica/ui-react/alert";
+import { Button } from "@appica/ui-react/button";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@appica/ui-react/card";
+import { Field, FieldDescription, FieldLabel } from "@appica/ui-react/field";
+import { Input } from "@appica/ui-react/input";
+import { Spinner } from "@appica/ui-react/spinner";
+import { AlertTriangle, ArrowRight } from "@appica/icons-react";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,67 +44,52 @@ export function AccessForm() {
   }
 
   return (
-    <main className="access-shell">
-      <form className="access-card" onSubmit={submit} noValidate>
-        <Link className="wordmark" href="/login" aria-label="Upscale by Harun Studio">
-          Upscale <span>by Harun Studio</span>
-          <span aria-hidden="true">.</span>
-        </Link>
+    <main className="grid min-h-dvh place-items-center px-4 py-6 sm:px-6">
+      <Card frame="solid" className="w-full max-w-md" render={<form onSubmit={submit} noValidate />}>
+        <CardHeader className="gap-6">
+          <Link href="/login" className="text-sm font-semibold tracking-tight text-foreground-intense" aria-label="Al Hayaa Studio">
+            Al Hayaa <span className="text-primary">Studio</span>
+          </Link>
+          <div className="grid gap-2">
+            <CardTitle render={<h1 />} className="text-3xl tracking-tight sm:text-4xl">Masuk ke studio</CardTitle>
+            <CardDescription>Gunakan kode akses pribadi untuk melanjutkan ke workspace upscale.</CardDescription>
+          </div>
+        </CardHeader>
 
-        <div>
-          <p className="eyebrow" style={{ margin: "0 0 12px" }}>Masuk ke studio</p>
-          <h1 className="access-title">
-            Selamat datang<br />
-            <em style={{ fontStyle: "italic" }}>kembali.</em>
-          </h1>
+        <div className="grid gap-5 px-6 pb-6 group-data-inset/card:px-4">
+          <Field>
+            <FieldLabel htmlFor="access-code">Kode akses</FieldLabel>
+            <Input
+              id="access-code"
+              type="password"
+              inputSize="lg"
+              autoComplete="current-password"
+              value={code}
+              disabled={loading}
+              onChange={(event) => setCode(event.target.value)}
+              aria-describedby="access-code-help"
+              required
+            />
+            <FieldDescription id="access-code-help">Sesi perangkat ini berlaku selama 30 hari.</FieldDescription>
+          </Field>
+
+          {error ? (
+            <Alert variant="error" layout="inline">
+              <AlertIcon><AlertTriangle /></AlertIcon>
+              <AlertTitle as="div">Tidak dapat masuk</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
         </div>
 
-        <p className="access-copy">
-          Masukkan kode akses untuk melanjutkan. Anda hanya perlu memasukkannya sekali di perangkat ini.
-        </p>
-
-        <div className="access-field">
-          <label htmlFor="access-code">Kode akses</label>
-          <input
-            id="access-code"
-            type="password"
-            autoComplete="current-password"
-            value={code}
-            disabled={loading}
-            onChange={(event) => setCode(event.target.value)}
-            required
-          />
-        </div>
-
-        {error ? (
-          <p className="alert is-error" role="alert">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-              <path d="M12 9v4m0 4h.01M5.07 19h13.86a2 2 0 0 0 1.74-3L13.74 4a2 2 0 0 0-3.48 0L3.33 16a2 2 0 0 0 1.74 3Z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span><b>Gagal</b> · {error}</span>
-          </p>
-        ) : null}
-
-        <button
-          type="submit"
-          className="btn btn-primary btn-block"
-          disabled={loading || code.length === 0}
-        >
-          {loading ? (
-            <>
-              <span className="btn-spinner" aria-hidden="true" />
-              <span>Memeriksa…</span>
-            </>
-          ) : (
-            <span>Masuk studio</span>
-          )}
-        </button>
-
-        <div className="access-foot">
-          <span>Sesi tersimpan 30 hari</span>
-          <span>Harun Studio</span>
-        </div>
-      </form>
+        <CardFooter className="flex-col items-stretch sm:flex-col">
+          <Button type="submit" size="lg" className="w-full" disabled={loading || code.length === 0} focusableWhenDisabled>
+            {loading ? <Spinner variant="dots" currentColor data-icon="start" aria-label="Memeriksa kode" /> : <ArrowRight data-icon="start" />}
+            {loading ? "Memeriksa kode" : "Masuk ke studio"}
+          </Button>
+          <p className="text-center text-xs text-foreground-muted">Workspace privat Al Hayaa Studio</p>
+        </CardFooter>
+      </Card>
     </main>
   );
 }

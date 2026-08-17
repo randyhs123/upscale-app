@@ -1,5 +1,33 @@
 "use client";
 
+import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
+  AlertTitle,
+} from "@appica/ui-react/alert";
+import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@appica/ui-react/alert-dialog";
+import { Badge } from "@appica/ui-react/badge";
+import { Button, buttonVariants } from "@appica/ui-react/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardMedia,
+  CardTitle,
+} from "@appica/ui-react/card";
+import { Skeleton } from "@appica/ui-react/skeleton";
+import { AlertTriangle, CircleCheck, FileDownload, Trash } from "@appica/icons-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { MediaItem } from "@/lib/media-library";
@@ -21,27 +49,57 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
   const imageUrl = `/api/library/${encodeURIComponent(item.id)}/file`;
 
   return (
-    <article className="library-card">
-      <div className="library-image">
-        <Image src={imageUrl} alt={item.filename} unoptimized fill sizes="(max-width: 699px) 45vw, 190px" />
-      </div>
-      <div className="library-card-body">
-        <p className="library-filename" title={item.filename}>{item.filename}</p>
-        <p className="library-meta">{formatBytes(item.size)}</p>
-        <p className="library-meta">{item.model} · {item.scale} · {formatDate(item.createdAt)}</p>
-        <div className="library-actions">
-          <a className="library-download" href={`${imageUrl}?download=1`} download={item.filename}>Unduh</a>
-          <button type="button" className="text-link is-danger" onClick={() => onDelete(item.id)}>Hapus</button>
+    <Card frame="solid" render={<article />} className="min-w-0">
+      <CardMedia className="aspect-[4/3] bg-background-muted">
+        <Image src={imageUrl} alt={item.filename} fill sizes="(max-width: 699px) 90vw, (max-width: 1100px) 42vw, 280px" />
+      </CardMedia>
+      <CardHeader className="gap-2">
+        <CardTitle className="truncate text-base" title={item.filename}>{item.filename}</CardTitle>
+        <CardDescription className="truncate">{item.model}</CardDescription>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="soft" size="sm">{item.scale}</Badge>
+          <Badge variant="outline" size="sm">{formatBytes(item.size)}</Badge>
+          <Badge variant="outline" size="sm">{formatDate(item.createdAt)}</Badge>
         </div>
-      </div>
-    </article>
+      </CardHeader>
+      <CardFooter className="justify-between">
+        <a
+          className={buttonVariants({ variant: "soft", size: "sm" })}
+          href={`${imageUrl}?download=1`}
+          download={item.filename}
+        >
+          <FileDownload data-icon="start" />
+          Unduh
+        </a>
+        <Button type="button" variant="ghost" size="sm" className="text-error-intense hover:bg-error-subtle" onClick={() => onDelete(item.id)}>
+          <Trash data-icon="start" />
+          Hapus
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
+
+function LoadingCard() {
+  return (
+    <Card frame="solid">
+      <Skeleton className="aspect-[4/3] rounded-(--card-radius)" />
+      <CardHeader>
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+      </CardHeader>
+    </Card>
+  );
+}
+
+type DeleteTarget = { kind: "item"; id: string } | { kind: "all" };
 
 export function MediaLibrary() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,50 +109,113 @@ export function MediaLibrary() {
         if (!response.ok) throw new Error(result.error);
         if (active) setItems(result.items ?? []);
       })
-      .catch(() => { if (active) setError("Library di VPS tidak dapat dibuka."); })
+      .catch(() => { if (active) setError("Library tidak dapat dibuka."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
-  async function removeItem(id: string) {
-    if (!window.confirm("Hapus foto ini dari Library?")) return;
-    try {
-      const response = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Delete failed");
-      setItems((current) => current.filter((item) => item.id !== id));
-    } catch {
-      setError("Foto belum dapat dihapus dari Library.");
-    }
+  function askRemoveItem(id: string) {
+    setError("");
+    setDeleteTarget({ kind: "item", id });
   }
 
-  async function removeAll() {
-    if (!window.confirm("Hapus semua foto dari Library lokal?")) return;
+  function askRemoveAll() {
+    setError("");
+    setDeleteTarget({ kind: "all" });
+  }
+
+  async function confirmRemove() {
+    if (!deleteTarget || deleting) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    setDeleting(true);
     try {
-      const response = await fetch("/api/library", { method: "DELETE" });
+      const query = target.kind === "item" ? `?id=${encodeURIComponent(target.id)}` : "";
+      const response = await fetch(`/api/library${query}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Delete failed");
-      setItems([]);
+      if (target.kind === "item") setItems((current) => current.filter((item) => item.id !== target.id));
+      else setItems([]);
     } catch {
-      setError("Library belum dapat dikosongkan.");
+      setError(target.kind === "item" ? "Foto belum dapat dihapus dari Library." : "Library belum dapat dikosongkan.");
+    } finally {
+      setDeleting(false);
     }
   }
 
   const totalSize = items.reduce((total, item) => total + item.size, 0);
 
   return (
-    <div className="section library-section">
-      <div className="library-toolbar">
-        <div>
-          <p className="section-number">Library</p>
-          <p className="library-summary">{items.length} foto{items.length ? ` · ${formatBytes(totalSize)}` : ""} tersimpan di VPS</p>
+    <>
+      <section className="grid gap-6 p-4 sm:gap-8 sm:p-6" aria-labelledby="library-title">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="grid gap-1">
+            <div className="flex items-center gap-3">
+              <h2 id="library-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Library</h2>
+              <Badge variant="primary" size="sm">Privat</Badge>
+            </div>
+            <p className="text-sm text-foreground-muted">
+              {items.length} foto{items.length ? `, ${formatBytes(totalSize)}` : ""} tersimpan.
+            </p>
+          </div>
+          {items.length ? (
+            <Button type="button" variant="destructive" size="sm" disabled={deleting} onClick={askRemoveAll}>
+              <Trash data-icon="start" />
+              Hapus semua
+            </Button>
+          ) : null}
         </div>
-        {items.length ? <button type="button" className="text-link is-danger" onClick={removeAll}>Hapus semua</button> : null}
-      </div>
 
-      {error ? <p className="alert is-error" role="alert">{error}</p> : null}
-      {loading ? <div className="library-empty" aria-live="polite"><b>Membuka Library...</b></div> : null}
-      {!loading && !items.length ? <div className="library-empty"><b>Belum ada hasil upscale</b><p>Hasil berikutnya akan tersimpan otomatis di VPS.</p></div> : null}
-      {items.length ? <div className="library-grid">{items.map((item) => <MediaCard key={item.id} item={item} onDelete={removeItem} />)}</div> : null}
-      <p className="field-hint">Foto tersimpan privat di server dan hanya tersedia setelah login.</p>
-    </div>
+        {error ? (
+          <Alert variant="error" layout="inline">
+            <AlertIcon><AlertTriangle /></AlertIcon>
+            <AlertTitle as="div">Library bermasalah</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+            {[0, 1, 2].map((item) => <LoadingCard key={item} />)}
+          </div>
+        ) : null}
+
+        {!loading && !items.length ? (
+          <Card frame={false} className="border-dashed" render={<div />}>
+            <CardHeader className="items-center text-center">
+              <div className="grid size-12 place-items-center rounded-full bg-primary-subtle text-primary">
+                <CircleCheck className="size-6" />
+              </div>
+              <CardTitle render={<h3 />}>Belum ada hasil upscale</CardTitle>
+              <CardDescription>Hasil berikutnya akan tersimpan otomatis di Library.</CardDescription>
+            </CardHeader>
+          </Card>
+        ) : null}
+
+        {items.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
+          </div>
+        ) : null}
+
+      </section>
+
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open && !deleting) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{deleteTarget?.kind === "all" ? "Hapus semua foto?" : "Hapus foto ini?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tindakan ini menghapus foto dan tidak dapat dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogBody />
+          <AlertDialogFooter>
+            <AlertDialogClose className={buttonVariants({ variant: "secondary", size: "sm" })} disabled={deleting}>Batal</AlertDialogClose>
+            <Button type="button" variant="destructive" size="sm" disabled={deleting} onClick={confirmRemove} focusableWhenDisabled>
+              {deleting ? "Menghapus..." : "Ya, hapus"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
