@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     });
     let prediction: { status?: string; output?: string | string[]; error?: string };
     try { prediction = await replicateResponse.json() as typeof prediction; } catch { return NextResponse.json({ error: "Respons Replicate tidak valid." }, { status: 502 }); }
-    if (!replicateResponse.ok) return NextResponse.json({ error: prediction.error ?? "Status Topaz tidak bisa dibaca." }, { status: replicateResponse.status || 502 });
+    if (!replicateResponse.ok) return NextResponse.json({ error: prediction.error ?? "Status Real-ESRGAN tidak bisa dibaca." }, { status: replicateResponse.status || 502 });
 
     const finished = ["succeeded", "failed", "canceled", "aborted"].includes(prediction.status ?? "");
     if (finished) {

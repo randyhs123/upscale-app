@@ -1,7 +1,7 @@
 import Replicate from "replicate";
 import { NextResponse } from "next/server";
 import { hasValidSession } from "@/lib/security";
-import { modelFor, inputFor, isImageScale, IMAGE_LIMIT, IMAGE_TYPES } from "@/lib/prediction";
+import { DEFAULT_REAL_ESRGAN_VERSION, versionFor, inputFor, isImageScale, isRealEsrganVersion, IMAGE_LIMIT, IMAGE_TYPES } from "@/lib/prediction";
 
 export const maxDuration = 60;
 
@@ -24,15 +24,18 @@ export async function POST(request: Request) {
   }
 
   const scaleValue = formData.get("scale");
-  const scale = isImageScale(scaleValue) ? scaleValue : "4x";
-  const model = modelFor();
-  if (!model) return NextResponse.json({ error: "Model Replicate belum disetel di .env.local." }, { status: 500 });
+  const scale = isImageScale(scaleValue) ? scaleValue : "2x";
+  const modelVersionValue = formData.get("modelVersion");
+  const modelVersion = isRealEsrganVersion(modelVersionValue) ? modelVersionValue : DEFAULT_REAL_ESRGAN_VERSION;
+  const version = versionFor();
+  if (!version) return NextResponse.json({ error: "Versi model Replicate belum disetel di .env.local." }, { status: 500 });
 
   try {
-    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN, fileEncodingStrategy: "upload" });
+    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
+    const dataUri = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
     const prediction = await replicate.predictions.create({
-      model: model as `${string}/${string}`,
-      input: inputFor(file, scale),
+      version,
+      input: inputFor(dataUri, scale, modelVersion),
     });
     return NextResponse.json({ id: prediction.id, status: prediction.status, output: prediction.output as string | string[] | undefined, cleanup: "" });
   } catch (reason) {

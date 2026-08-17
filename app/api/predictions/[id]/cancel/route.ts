@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     let prediction: { status?: string; error?: string };
     try { prediction = await response.json() as typeof prediction; } catch { return NextResponse.json({ error: "Respons Replicate tidak valid." }, { status: 502 }); }
-    if (!response.ok) return NextResponse.json({ error: prediction.error ?? "Proses Topaz belum bisa dibatalkan." }, { status: response.status || 502 });
+    if (!response.ok) return NextResponse.json({ error: prediction.error ?? "Proses Real-ESRGAN belum bisa dibatalkan." }, { status: response.status || 502 });
 
     const cleanup = await readCleanupToken(request.headers.get("x-cleanup-token"), id);
     if (cleanup) {

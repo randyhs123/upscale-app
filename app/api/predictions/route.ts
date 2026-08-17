@@ -2,12 +2,14 @@ import { del } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { consumeRateLimit, hasValidSession, requestIdentity } from "@/lib/security";
 import {
+  DEFAULT_REAL_ESRGAN_VERSION,
   inputFor,
   isBlobUrl,
   isImageScale,
   isJobKind,
+  isRealEsrganVersion,
   makeCleanupToken,
-  modelFor,
+  versionFor,
 } from "@/lib/prediction";
 
 type PredictionResponse = {
@@ -49,12 +51,13 @@ export async function POST(request: Request) {
     return jsonError("Hanya upscale foto yang tersedia.", 400);
   }
 
-  const settings = input.settings as { scale?: unknown };
+  const settings = input.settings as { scale?: unknown; modelVersion?: unknown };
   const scale = isImageScale(settings.scale) ? settings.scale : null;
   if (!scale) return jsonError("Pengaturan upscale tidak valid.", 400);
+  const modelVersion = isRealEsrganVersion(settings.modelVersion) ? settings.modelVersion : DEFAULT_REAL_ESRGAN_VERSION;
 
-  const model = modelFor();
-  if (!model) return jsonError("Model Replicate belum disetel di environment variable.", 500);
+  const version = versionFor();
+  if (!version) return jsonError("Versi model Replicate belum disetel di environment variable.", 500);
 
   const idempotencyKey = request.headers.get("idempotency-key")?.trim();
   const bodyFingerprint = JSON.stringify({ type: input.type, fileUrl: input.fileUrl, settings });
@@ -68,13 +71,13 @@ export async function POST(request: Request) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
   try {
-    const replicateResponse = await fetch(`https://api.replicate.com/v1/models/${model}/predictions`, {
+    const replicateResponse = await fetch("https://api.replicate.com/v1/predictions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.REPLICATE_API_TOKEN}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ input: inputFor(input.fileUrl, scale) }),
+      body: JSON.stringify({ version, input: inputFor(input.fileUrl, scale, modelVersion) }),
       cache: "no-store",
       signal: controller.signal,
     });
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
       return jsonError("Respons Replicate tidak valid.", 502);
     }
     if (!replicateResponse.ok || !prediction.id) {
-      return jsonError(prediction.error ?? "Topaz belum bisa menerima file ini.", replicateResponse.status || 502);
+      return jsonError(prediction.error ?? "Real-ESRGAN belum bisa menerima file ini.", replicateResponse.status || 502);
     }
 
     const cleanup = await makeCleanupToken({ id: prediction.id, sourceUrl: input.fileUrl });

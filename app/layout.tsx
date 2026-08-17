@@ -10,7 +10,7 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "cetak · naik — perbesar foto",
+  title: "cetak / naik - perbesar foto",
   description: "Aplikasi sederhana untuk memperbesar foto untuk kebutuhan cetak.",
   robots: { index: false, follow: false },
 };
