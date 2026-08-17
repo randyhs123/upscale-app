@@ -39,8 +39,8 @@ export function AccessForm() {
   return (
     <main className="access-shell">
       <form className="access-card" onSubmit={submit} noValidate>
-        <Link className="wordmark" href="/login" aria-label="cetak naik">
-          cetak<span className="slash"> / </span>naik
+        <Link className="wordmark" href="/login" aria-label="Upscale by Harun Studio">
+          Upscale <span>by Harun Studio</span>
           <span aria-hidden="true">.</span>
         </Link>
 
@@ -95,7 +95,7 @@ export function AccessForm() {
 
         <div className="access-foot">
           <span>Sesi tersimpan 30 hari</span>
-          <span>cetak / naik</span>
+          <span>Harun Studio</span>
         </div>
       </form>
     </main>

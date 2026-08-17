@@ -93,7 +93,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
   letter-spacing: -0.03em;
   text-decoration: none;
 }
-.wordmark .slash { color: var(--primary); }
+.wordmark span { color: var(--primary); }
 .wordmark:focus-visible { border-radius: 8px; }
 
 .studio-nav {
@@ -130,20 +130,6 @@ button:disabled, input:disabled { cursor: not-allowed; }
   display: grid;
   gap: 8px;
   animation: enter var(--motion-base) var(--ease) both;
-}
-
-.eyebrow-line {
-  display: block;
-  color: var(--primary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.eyebrow-line::after { display: none; }
-.eyebrow {
-  color: var(--primary);
-  font-size: 0.76rem;
-  font-weight: 700;
 }
 
 .hero-title {

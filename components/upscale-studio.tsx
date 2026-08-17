@@ -310,7 +310,7 @@ export function UpscaleStudio() {
   return (
     <main className="studio-shell">
       <div className="studio-nameplate">
-        <Link className="wordmark" href="/" aria-label="cetak naik beranda">cetak<span className="slash"> / </span>naik<span aria-hidden="true">.</span></Link>
+        <Link className="wordmark" href="/" aria-label="Upscale by Harun Studio beranda">Upscale <span>by Harun Studio</span></Link>
         <nav className="studio-nav" aria-label="Navigasi studio">
           <button type="button" className={view === "upscale" ? "is-active" : ""} aria-pressed={view === "upscale"} onClick={() => setView("upscale")}>Upscale</button>
           <button type="button" className={view === "library" ? "is-active" : ""} aria-pressed={view === "library"} disabled={isWorking} onClick={() => setView("library")}>Library</button>
@@ -320,7 +320,6 @@ export function UpscaleStudio() {
       <section className={`studio-grid${focusedView ? " is-focused" : ""}`} aria-labelledby="studio-title">
         {focusedView ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
         {view === "upscale" && !focusedView ? <aside className="intro-panel">
-          <div className="eyebrow-line eyebrow">Alat perbesar foto</div>
           <h1 id="studio-title" className="hero-title">Perbesar foto<br />dengan <em>mudah.</em></h1>
           <p className="hero-copy">Pilih foto, pilih ukuran, lalu tekan tombol mulai. Sesederhana itu.</p>
           <p className="hero-meta"><span><b>Format</b> · JPG, PNG, WebP</span><span><b>Batas</b> · 30 MB</span></p>
