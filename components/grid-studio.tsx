@@ -3,7 +3,7 @@
 import { Alert, AlertDescription, AlertIcon, AlertTitle } from "@appica/ui-react/alert";
 import { Badge } from "@appica/ui-react/badge";
 import { Button, buttonVariants } from "@appica/ui-react/button";
-import { Card, CardDescription, CardFooter, CardHeader, CardMedia, CardTitle } from "@appica/ui-react/card";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@appica/ui-react/card";
 import { Input } from "@appica/ui-react/input";
 import { NumberField } from "@appica/ui-react/number-field";
 import {
@@ -408,6 +408,10 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
   const selectedColumns = selectedPreset?.columns ?? columns;
   const selectedMode = selectedPreset?.mode ?? mode;
   const selectedPaper = selectedPreset?.paper ?? paper;
+  const previewDimensions = renderInfo ? {
+    width: Math.max(1, Math.round(renderInfo.width * renderInfo.scale)),
+    height: Math.max(1, Math.round(renderInfo.height * renderInfo.scale)),
+  } : null;
 
   useEffect(() => () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }, [sourceUrl]);
   useEffect(() => () => { if (outputUrl) URL.revokeObjectURL(outputUrl); }, [outputUrl]);
@@ -773,11 +777,11 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
       {selectionConfirmed && hasSelection && file ? (
         <section className="grid gap-4 border-t border-border p-4 sm:gap-5 sm:p-6" aria-labelledby="grid-preview-title">
           <StepHeading number="3" title="Periksa dan pilih aksi" description="Pastikan susunannya sudah sesuai, lalu pilih tindakan berikutnya." />
-          <Card frame={false} className="mx-auto w-full max-w-4xl overflow-hidden" render={<div />}>
-            <CardMedia className="relative w-full bg-background-subtle" style={{ aspectRatio: renderInfo ? `${renderInfo.width} / ${renderInfo.height}` : "4 / 3" }}>
-              {outputUrl ? <Image src={outputUrl} alt="Preview hasil grid" fill unoptimized sizes="(max-width: 1024px) 94vw, 800px" className="object-contain" /> : sourceUrl ? <Image src={sourceUrl} alt="Foto yang dipilih" fill unoptimized sizes="(max-width: 1024px) 94vw, 800px" className="object-contain opacity-40" /> : <div className="grid h-full place-items-center p-8 text-center"><div className="grid justify-items-center gap-2"><Grid3x3 className="size-10 text-foreground-muted" /><p id="grid-preview-title" className="font-medium text-foreground-intense">Preview akan muncul di sini</p><p className="text-sm text-foreground-muted">Pilih susunan dan upload foto untuk melihat hasilnya.</p></div></div>}
+          <Card frame={false} inset={false} className="mx-auto w-full max-w-4xl rounded-none" contentProps={{ className: "rounded-none border-0 p-0" }} render={<div />}>
+            <div className={`relative w-full bg-background-subtle ${previewDimensions ? "" : "aspect-[4/3]"}`}>
+              {outputUrl && previewDimensions ? <Image src={outputUrl} alt="Preview hasil grid" width={previewDimensions.width} height={previewDimensions.height} unoptimized className="block h-auto w-full" /> : sourceUrl ? <Image src={sourceUrl} alt="Foto yang dipilih" fill unoptimized sizes="(max-width: 1024px) 94vw, 800px" className="object-contain opacity-40" /> : <div className="grid h-full place-items-center p-8 text-center"><div className="grid justify-items-center gap-2"><Grid3x3 className="size-10 text-foreground-muted" /><p id="grid-preview-title" className="font-medium text-foreground-intense">Preview akan muncul di sini</p><p className="text-sm text-foreground-muted">Pilih susunan dan upload foto untuk melihat hasilnya.</p></div></div>}
               {renderStatus === "rendering" ? <Badge variant="primary" size="sm" className="absolute left-3 top-3">Membuat preview…</Badge> : null}
-            </CardMedia>
+            </div>
           </Card>
 
           <Card frame={false} className="mx-auto w-full max-w-4xl" render={<div />}>
