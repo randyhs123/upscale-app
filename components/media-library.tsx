@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
-import { clearMediaItems, deleteMediaItem, listMediaItems, type MediaItem } from "@/lib/media-library";
+import { useEffect, useState } from "react";
+import type { MediaItem } from "@/lib/media-library";
 
 function formatBytes(size: number) {
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
@@ -18,9 +18,7 @@ function formatDate(timestamp: number) {
 }
 
 function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
-  const imageUrl = useMemo(() => URL.createObjectURL(item.blob), [item.blob]);
-
-  useEffect(() => () => URL.revokeObjectURL(imageUrl), [imageUrl]);
+  const imageUrl = `/api/library/${encodeURIComponent(item.id)}/file`;
 
   return (
     <article className="library-card">
@@ -29,10 +27,10 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
       </div>
       <div className="library-card-body">
         <p className="library-filename" title={item.filename}>{item.filename}</p>
-        <p className="library-meta">{item.width && item.height ? `${item.width} × ${item.height} px · ` : ""}{formatBytes(item.size)}</p>
+        <p className="library-meta">{formatBytes(item.size)}</p>
         <p className="library-meta">{item.model} · {item.scale} · {formatDate(item.createdAt)}</p>
         <div className="library-actions">
-          <a className="library-download" href={imageUrl} download={item.filename}>Unduh</a>
+          <a className="library-download" href={`${imageUrl}?download=1`} download={item.filename}>Unduh</a>
           <button type="button" className="text-link is-danger" onClick={() => onDelete(item.id)}>Hapus</button>
         </div>
       </div>
@@ -47,9 +45,13 @@ export function MediaLibrary() {
 
   useEffect(() => {
     let active = true;
-    listMediaItems()
-      .then((savedItems) => { if (active) setItems(savedItems); })
-      .catch(() => { if (active) setError("Library lokal tidak dapat dibuka di browser ini."); })
+    fetch("/api/library", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { items?: MediaItem[]; error?: string };
+        if (!response.ok) throw new Error(result.error);
+        if (active) setItems(result.items ?? []);
+      })
+      .catch(() => { if (active) setError("Library di VPS tidak dapat dibuka."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -57,7 +59,8 @@ export function MediaLibrary() {
   async function removeItem(id: string) {
     if (!window.confirm("Hapus foto ini dari Library?")) return;
     try {
-      await deleteMediaItem(id);
+      const response = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Delete failed");
       setItems((current) => current.filter((item) => item.id !== id));
     } catch {
       setError("Foto belum dapat dihapus dari Library.");
@@ -67,7 +70,8 @@ export function MediaLibrary() {
   async function removeAll() {
     if (!window.confirm("Hapus semua foto dari Library lokal?")) return;
     try {
-      await clearMediaItems();
+      const response = await fetch("/api/library", { method: "DELETE" });
+      if (!response.ok) throw new Error("Delete failed");
       setItems([]);
     } catch {
       setError("Library belum dapat dikosongkan.");
@@ -81,16 +85,16 @@ export function MediaLibrary() {
       <div className="library-toolbar">
         <div>
           <p className="section-number">Library</p>
-          <p className="library-summary">{items.length} foto{items.length ? ` · ${formatBytes(totalSize)}` : ""} tersimpan di browser ini</p>
+          <p className="library-summary">{items.length} foto{items.length ? ` · ${formatBytes(totalSize)}` : ""} tersimpan di VPS</p>
         </div>
         {items.length ? <button type="button" className="text-link is-danger" onClick={removeAll}>Hapus semua</button> : null}
       </div>
 
       {error ? <p className="alert is-error" role="alert">{error}</p> : null}
       {loading ? <div className="library-empty" aria-live="polite"><b>Membuka Library...</b></div> : null}
-      {!loading && !items.length ? <div className="library-empty"><b>Belum ada hasil upscale</b><p>Hasil berikutnya akan tersimpan otomatis di browser ini.</p></div> : null}
+      {!loading && !items.length ? <div className="library-empty"><b>Belum ada hasil upscale</b><p>Hasil berikutnya akan tersimpan otomatis di VPS.</p></div> : null}
       {items.length ? <div className="library-grid">{items.map((item) => <MediaCard key={item.id} item={item} onDelete={removeItem} />)}</div> : null}
-      <p className="field-hint">Foto tetap berada di perangkat ini. Menghapus data browser dapat menghapus isi Library.</p>
+      <p className="field-hint">Foto tersimpan privat di server dan hanya tersedia setelah login.</p>
     </div>
   );
 }

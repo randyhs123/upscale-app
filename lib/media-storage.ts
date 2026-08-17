@@ -1,0 +1,124 @@
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { MediaItem } from "@/lib/media-library";
+import { isPredictionId } from "@/lib/prediction";
+
+type StoredMediaItem = MediaItem & { file: string };
+
+const DEFAULT_LIMIT_BYTES = 10 * 1024 * 1024 * 1024;
+const MIME_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function storageDirectory() {
+  return process.env.MEDIA_STORAGE_DIR || path.join(process.cwd(), "data", "media");
+}
+
+function storageLimit() {
+  const gigabytes = Number(process.env.MEDIA_STORAGE_LIMIT_GB ?? "10");
+  return Number.isFinite(gigabytes) && gigabytes > 0 ? gigabytes * 1024 * 1024 * 1024 : DEFAULT_LIMIT_BYTES;
+}
+
+function metadataPath(id: string) {
+  return path.join(storageDirectory(), `${id}.json`);
+}
+
+function publicItem(item: StoredMediaItem): MediaItem {
+  return {
+    id: item.id,
+    filename: item.filename,
+    createdAt: item.createdAt,
+    model: item.model,
+    scale: item.scale,
+    size: item.size,
+    mime: item.mime,
+  };
+}
+
+async function readStoredItem(id: string) {
+  if (!isPredictionId(id)) throw new Error("ID media tidak valid.");
+  const item = JSON.parse(await readFile(metadataPath(id), "utf8")) as StoredMediaItem;
+  if (item.id !== id || !/^[a-z0-9_-]{1,128}\.(jpg|png|webp)$/i.test(item.file)) throw new Error("Metadata media tidak valid.");
+  return item;
+}
+
+export async function listMediaItems() {
+  await mkdir(storageDirectory(), { recursive: true });
+  const files = await readdir(/* turbopackIgnore: true */ storageDirectory());
+  const items = await Promise.all(files.filter((file) => file.endsWith(".json")).map(async (file) => {
+    try { return publicItem(await readStoredItem(file.slice(0, -5))); } catch { return null; }
+  }));
+  return items.filter((item): item is MediaItem => Boolean(item)).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function storeRemoteMedia(input: { id: string; output: string; filename: string; model: string; scale: string }) {
+  if (!isPredictionId(input.id)) throw new Error("ID media tidak valid.");
+  try { return publicItem(await readStoredItem(input.id)); } catch { /* continue with a new file */ }
+
+  const response = await fetch(input.output, { signal: AbortSignal.timeout(60_000) });
+  if (!response.ok || !response.body) throw new Error("File hasil tidak dapat diunduh dari Replicate.");
+  const mime = (response.headers.get("content-type") ?? "").split(";")[0].toLowerCase();
+  const extension = MIME_EXTENSIONS[mime];
+  if (!extension) throw new Error("Format file hasil tidak didukung.");
+
+  await mkdir(storageDirectory(), { recursive: true });
+  const currentSize = (await listMediaItems()).reduce((total, item) => total + item.size, 0);
+  const announcedSize = Number(response.headers.get("content-length") ?? "0");
+  if (announcedSize > 0 && currentSize + announcedSize > storageLimit()) throw new Error("Batas penyimpanan Library tercapai.");
+
+  const file = `${input.id}.${extension}`;
+  const finalPath = path.join(/* turbopackIgnore: true */ storageDirectory(), file);
+  const temporaryPath = `${finalPath}.${crypto.randomUUID()}.tmp`;
+  try {
+    await pipeline(Readable.fromWeb(response.body as never), createWriteStream(temporaryPath, { flags: "wx" }));
+    const fileStat = await stat(temporaryPath);
+    if (currentSize + fileStat.size > storageLimit()) throw new Error("Batas penyimpanan Library tercapai.");
+    await rename(temporaryPath, finalPath);
+
+    const baseName = input.filename.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "foto-upscaled";
+    const item: StoredMediaItem = {
+      id: input.id,
+      file,
+      filename: `${baseName}.${extension}`,
+      createdAt: Date.now(),
+      model: input.model.slice(0, 80),
+      scale: input.scale.slice(0, 8),
+      size: fileStat.size,
+      mime,
+    };
+    const temporaryMetadata = `${metadataPath(input.id)}.tmp`;
+    await writeFile(temporaryMetadata, JSON.stringify(item), { mode: 0o600 });
+    await rename(temporaryMetadata, metadataPath(input.id));
+    return publicItem(item);
+  } catch (error) {
+    await unlink(temporaryPath).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function mediaFile(id: string) {
+  const item = await readStoredItem(id);
+  const filePath = path.join(/* turbopackIgnore: true */ storageDirectory(), item.file);
+  const fileStat = await stat(/* turbopackIgnore: true */ filePath);
+  return { item: publicItem(item), stream: Readable.toWeb(createReadStream(/* turbopackIgnore: true */ filePath)) as ReadableStream, size: fileStat.size };
+}
+
+export async function deleteMedia(id: string) {
+  const item = await readStoredItem(id);
+  await Promise.all([
+    unlink(path.join(/* turbopackIgnore: true */ storageDirectory(), item.file)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; }),
+    unlink(metadataPath(id)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; }),
+  ]);
+}
+
+export async function clearMedia() {
+  await mkdir(storageDirectory(), { recursive: true });
+  const files = await readdir(/* turbopackIgnore: true */ storageDirectory());
+  const safeFile = /^[a-z0-9_-]{1,128}\.(json|jpg|png|webp)$/i;
+  await Promise.all(files.filter((file) => safeFile.test(file)).map((file) => unlink(path.join(/* turbopackIgnore: true */ storageDirectory(), file))));
+}

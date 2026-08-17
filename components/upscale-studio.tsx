@@ -1,14 +1,12 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
 import Image from "next/image";
 import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MediaLibrary } from "@/components/media-library";
-import { requestPersistentStorage, saveMediaItem } from "@/lib/media-library";
 import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion } from "@/lib/prediction";
 
-type Job = { id: string; cleanup: string; status: string; output?: string | string[]; error?: string };
+type Job = { id: string; status: string; output?: string | string[]; error?: string };
 type StoredJob = Job & { createdAt: number };
 type StudioView = "upscale" | "library";
 type LibrarySaveState = "idle" | "saving" | "saved" | "error";
@@ -109,10 +107,7 @@ export function UpscaleStudio() {
     const version = ++requestVersion.current;
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(`/api/predictions/${encodeURIComponent(job.id)}`, {
-          cache: "no-store",
-          headers: job.cleanup ? { "X-Cleanup-Token": job.cleanup } : undefined,
-        });
+        const response = await fetch(`/api/predictions/${encodeURIComponent(job.id)}`, { cache: "no-store" });
         const result = (await response.json()) as { status?: string; output?: string | string[]; error?: string };
         if (version !== requestVersion.current) return;
         if (response.status === 401) {
@@ -150,35 +145,20 @@ export function UpscaleStudio() {
     setLibrarySaveState("saving");
 
     async function saveOutput() {
-      const response = await fetch(`/api/predictions/${encodeURIComponent(jobId)}/file`, { cache: "no-store" });
+      const response = await fetch("/api/library", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          predictionId: jobId,
+          filename: outputFilename(file?.name, "image/png", scale),
+          model: selectedModelLabel,
+          scale,
+        }),
+      });
       if (!response.ok) {
         const result = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(result.error ?? "Hasil belum dapat disimpan ke Library.");
       }
-      const blob = await response.blob();
-      let width = 0;
-      let height = 0;
-      try {
-        const bitmap = await createImageBitmap(blob);
-        width = bitmap.width;
-        height = bitmap.height;
-        bitmap.close();
-      } catch {
-        // Dimensions are optional metadata; the image blob remains usable.
-      }
-      await saveMediaItem({
-        id: jobId,
-        blob,
-        filename: outputFilename(file?.name, blob.type, scale),
-        createdAt: Date.now(),
-        model: selectedModelLabel,
-        scale,
-        width,
-        height,
-        size: blob.size,
-        mime: blob.type,
-      });
-      await requestPersistentStorage().catch(() => false);
     }
 
     saveOutput()
@@ -223,8 +203,7 @@ export function UpscaleStudio() {
     setIsSubmitting(true);
     setUploadProgress(0);
     try {
-      const isLocalDevelopment = process.env.NODE_ENV !== "production";
-      const response = isLocalDevelopment ? await submitDirectlyToReplicate(file, modelVersion) : await submitThroughBlob(file, modelVersion);
+      const response = await submitDirectlyToReplicate(file, modelVersion);
       const result = (await response.json()) as Job & { error?: string };
       if (!response.ok || !result.id) throw new Error(result.error ?? "Real-ESRGAN belum bisa memulai proses.");
       setJob(result);
@@ -241,21 +220,6 @@ export function UpscaleStudio() {
     formData.set("scale", scale);
     formData.set("modelVersion", model);
     return fetch("/api/predictions/direct", { method: "POST", body: formData });
-  }
-
-  async function submitThroughBlob(source: File, model: RealEsrganVersion) {
-    const blob = await upload(`source/image-${Date.now()}-${source.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`, source, {
-      access: "public",
-      handleUploadUrl: "/api/blob/upload",
-      clientPayload: JSON.stringify({ type: "image" }),
-      multipart: source.size > 4 * 1024 * 1024,
-      onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
-    });
-    return fetch("/api/predictions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-      body: JSON.stringify({ type: "image", fileUrl: blob.url, settings: { scale, modelVersion: model } }),
-    });
   }
 
   function reset() {
@@ -277,7 +241,6 @@ export function UpscaleStudio() {
     try {
       const response = await fetch(`/api/predictions/${encodeURIComponent(job.id)}/cancel`, {
         method: "POST",
-        headers: job.cleanup ? { "X-Cleanup-Token": job.cleanup } : undefined,
       });
       const result = (await response.json()) as { status?: string; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Proses belum bisa dibatalkan.");
