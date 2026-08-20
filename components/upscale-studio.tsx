@@ -21,12 +21,20 @@ import {
   Sparkles,
   Wand,
 } from "@appica/icons-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { GridStudio } from "@/components/grid-studio";
-import { MediaLibrary } from "@/components/media-library";
 import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion, isImageScale } from "@/lib/prediction";
+
+const GridStudio = dynamic(() => import("@/components/grid-studio").then((module) => module.GridStudio), {
+  ssr: false,
+  loading: () => <div className="p-4 text-sm text-foreground-muted sm:p-6">Memuat Grid...</div>,
+});
+const MediaLibrary = dynamic(() => import("@/components/media-library").then((module) => module.MediaLibrary), {
+  ssr: false,
+  loading: () => <div className="p-4 text-sm text-foreground-muted sm:p-6">Memuat Library...</div>,
+});
 
 type Job = { id: string; status: string; output?: string | string[]; error?: string };
 type StoredJob = Job & { createdAt: number };

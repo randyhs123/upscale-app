@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasValidSession } from "@/lib/security";
-import { predictionUrl, isPredictionId } from "@/lib/prediction";
+import { isPredictionId, predictionErrorMessage, predictionUrl } from "@/lib/prediction";
 
 export const maxDuration = 30;
 
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!replicateResponse.ok) return NextResponse.json({ error: prediction.error ?? "Status Real-ESRGAN tidak bisa dibaca." }, { status: replicateResponse.status || 502 });
 
     const finished = ["succeeded", "failed", "canceled", "aborted"].includes(prediction.status ?? "");
-    return NextResponse.json({ status: prediction.status, output: prediction.output, error: prediction.error, finished });
+    return NextResponse.json({ status: prediction.status, output: prediction.output, error: prediction.error ? predictionErrorMessage(prediction.error) : undefined, finished });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return NextResponse.json({ error: "Status Replicate terlalu lama merespons." }, { status: 504 });
     return NextResponse.json({ error: error instanceof Error ? error.message : "Status proses tidak dapat diperiksa." }, { status: 502 });

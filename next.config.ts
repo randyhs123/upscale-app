@@ -11,7 +11,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  serverExternalPackages: ["replicate"],
+  serverExternalPackages: ["replicate", "sharp"],
   turbopack: { root: process.cwd() },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

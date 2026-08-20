@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import sharp from "sharp";
 import type { MediaItem } from "@/lib/media-library";
 import { isPredictionId } from "@/lib/prediction";
 
@@ -14,6 +15,12 @@ const MIME_EXTENSIONS: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 };
+const THUMBNAIL_WIDTH = 640;
+const THUMBNAIL_MIME = "image/webp";
+const THUMBNAIL_EXTENSION = "webp";
+const thumbnailJobs = new Map<string, Promise<void>>();
+let activeThumbnailJobs = 0;
+const thumbnailWaiters: Array<() => void> = [];
 
 function storageDirectory() {
   return process.env.MEDIA_STORAGE_DIR || path.join(process.cwd(), "data", "media");
@@ -26,6 +33,10 @@ function storageLimit() {
 
 function metadataPath(id: string) {
   return path.join(storageDirectory(), `${id}.json`);
+}
+
+function thumbnailPath(id: string) {
+  return path.join(storageDirectory(), `${id}.thumb.${THUMBNAIL_EXTENSION}`);
 }
 
 function publicItem(item: StoredMediaItem): MediaItem {
@@ -149,10 +160,72 @@ export async function mediaFile(id: string) {
   return { item: publicItem(item), stream: Readable.toWeb(createReadStream(/* turbopackIgnore: true */ filePath)) as ReadableStream, size: fileStat.size };
 }
 
+async function withThumbnailSlot<T>(task: () => Promise<T>) {
+  if (activeThumbnailJobs >= 2) await new Promise<void>((resolve) => thumbnailWaiters.push(resolve));
+  activeThumbnailJobs += 1;
+  try {
+    return await task();
+  } finally {
+    activeThumbnailJobs -= 1;
+    thumbnailWaiters.shift()?.();
+  }
+}
+
+async function ensureThumbnail(item: StoredMediaItem) {
+  const target = thumbnailPath(item.id);
+  try {
+    const existing = await stat(/* turbopackIgnore: true */ target);
+    if (existing.size > 0) return;
+  } catch {
+    // Generate it lazily for media stored before thumbnail support was added.
+  }
+
+  let job = thumbnailJobs.get(item.id);
+  if (!job) {
+    job = withThumbnailSlot(async () => {
+      try {
+        const existing = await stat(/* turbopackIgnore: true */ target);
+        if (existing.size > 0) return;
+      } catch {
+        // Continue with generation.
+      }
+
+      const source = path.join(/* turbopackIgnore: true */ storageDirectory(), item.file);
+      const temporary = `${target}.${crypto.randomUUID()}.tmp`;
+      try {
+        await sharp(source)
+          .rotate()
+          .resize({ width: THUMBNAIL_WIDTH, height: THUMBNAIL_WIDTH, fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 78 })
+          .toFile(temporary);
+        await rename(temporary, target);
+      } finally {
+        await unlink(temporary).catch(() => undefined);
+      }
+    });
+    thumbnailJobs.set(item.id, job);
+  }
+
+  try {
+    await job;
+  } finally {
+    if (thumbnailJobs.get(item.id) === job) thumbnailJobs.delete(item.id);
+  }
+}
+
+export async function mediaThumbnail(id: string) {
+  const item = await readStoredItem(id);
+  await ensureThumbnail(item);
+  const filePath = thumbnailPath(id);
+  const fileStat = await stat(/* turbopackIgnore: true */ filePath);
+  return { item: publicItem(item), stream: Readable.toWeb(createReadStream(/* turbopackIgnore: true */ filePath)) as ReadableStream, size: fileStat.size, mime: THUMBNAIL_MIME };
+}
+
 export async function deleteMedia(id: string) {
   const item = await readStoredItem(id);
   await Promise.all([
     unlink(path.join(/* turbopackIgnore: true */ storageDirectory(), item.file)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; }),
+    unlink(thumbnailPath(id)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; }),
     unlink(metadataPath(id)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; }),
   ]);
 }
@@ -160,6 +233,6 @@ export async function deleteMedia(id: string) {
 export async function clearMedia() {
   await mkdir(storageDirectory(), { recursive: true });
   const files = await readdir(/* turbopackIgnore: true */ storageDirectory());
-  const safeFile = /^[a-z0-9_-]{1,128}\.(json|jpg|png|webp)$/i;
+  const safeFile = /^[a-z0-9_-]{1,128}(?:\.thumb)?\.(json|jpg|png|webp)$/i;
   await Promise.all(files.filter((file) => safeFile.test(file)).map((file) => unlink(path.join(/* turbopackIgnore: true */ storageDirectory(), file))));
 }

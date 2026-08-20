@@ -9,6 +9,8 @@ export const DEFAULT_REAL_ESRGAN_VERSION: RealEsrganVersion = "General - RealESR
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const IMAGE_LIMIT = 30 * 1024 * 1024;
+export const MAX_INPUT_PIXELS = 25_000_000;
+export const MAX_OUTPUT_PIXELS = 250_000_000;
 
 export function versionFor() {
   const version = process.env.REPLICATE_IMAGE_VERSION;
@@ -29,6 +31,14 @@ export function isImageScale(value: unknown): value is ImageScale {
 
 export function isRealEsrganVersion(value: unknown): value is RealEsrganVersion {
   return typeof value === "string" && REAL_ESRGAN_VERSIONS.includes(value as RealEsrganVersion);
+}
+
+export function predictionErrorMessage(error: unknown) {
+  const message = typeof error === "string" ? error : error instanceof Error ? error.message : "";
+  if (/E1001|unexpected error handling prediction/i.test(message)) {
+    return "AI tidak dapat menyelesaikan foto ini. Coba skala lebih kecil atau foto dengan resolusi lebih rendah.";
+  }
+  return message.slice(0, 300) || "AI belum dapat menyelesaikan foto ini.";
 }
 
 export function inputFor(fileUrl: string | File, scale: ImageScale, version: RealEsrganVersion = DEFAULT_REAL_ESRGAN_VERSION) {

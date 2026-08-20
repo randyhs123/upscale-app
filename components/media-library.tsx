@@ -47,11 +47,12 @@ function formatDate(timestamp: number) {
 
 function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
   const imageUrl = `/api/library/${encodeURIComponent(item.id)}/file`;
+  const thumbnailUrl = `/api/library/${encodeURIComponent(item.id)}/thumbnail`;
 
   return (
     <Card frame="solid" render={<article />} className="min-w-0">
       <CardMedia className="aspect-square bg-background-muted sm:aspect-[4/3]">
-        <Image src={imageUrl} alt={item.filename} fill unoptimized sizes="(max-width: 639px) 46vw, (max-width: 1100px) 42vw, 280px" />
+        <Image src={thumbnailUrl} alt={item.filename} fill unoptimized loading="lazy" sizes="(max-width: 639px) 46vw, (max-width: 1100px) 42vw, 280px" />
       </CardMedia>
       <CardHeader className="gap-1 p-3 sm:gap-2 sm:p-4">
         <CardTitle className="truncate text-sm sm:text-base" title={item.filename}>{item.filename}</CardTitle>

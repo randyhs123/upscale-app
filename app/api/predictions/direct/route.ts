@@ -1,7 +1,8 @@
 import Replicate from "replicate";
+import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { consumeRateLimit, hasValidSession, requestIdentity } from "@/lib/security";
-import { DEFAULT_REAL_ESRGAN_VERSION, versionFor, inputFor, isImageScale, isRealEsrganVersion, IMAGE_LIMIT, IMAGE_TYPES } from "@/lib/prediction";
+import { DEFAULT_REAL_ESRGAN_VERSION, IMAGE_LIMIT, IMAGE_TYPES, MAX_INPUT_PIXELS, MAX_OUTPUT_PIXELS, inputFor, isImageScale, isRealEsrganVersion, predictionErrorMessage, versionFor } from "@/lib/prediction";
 
 export const maxDuration = 60;
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
 
   const file = formData.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Data file tidak valid." }, { status: 400 });
-  if (!IMAGE_TYPES.includes(file.type as never) || file.size > IMAGE_LIMIT) {
+  if (!IMAGE_TYPES.includes(file.type as never) || file.size === 0 || file.size > IMAGE_LIMIT) {
     return NextResponse.json({ error: "Format atau ukuran foto tidak didukung." }, { status: 400 });
   }
 
@@ -32,14 +33,32 @@ export async function POST(request: Request) {
   if (!version) return NextResponse.json({ error: "Versi model Replicate belum disetel." }, { status: 500 });
 
   try {
-    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
-    const dataUri = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
+    let metadata;
+    try {
+      metadata = await sharp(fileBuffer).metadata();
+    } catch {
+      return NextResponse.json({ error: "Foto tidak dapat dibaca. Pilih file gambar lain." }, { status: 400 });
+    }
+    const width = metadata.width ?? 0;
+    const height = metadata.height ?? 0;
+    const inputPixels = width * height;
+    const scaleFactor = Number(scale.slice(0, -1));
+    const outputPixels = inputPixels * scaleFactor ** 2;
+    if (!width || !height || !Number.isSafeInteger(inputPixels)) {
+      return NextResponse.json({ error: "Foto tidak dapat dibaca. Pilih file gambar lain." }, { status: 400 });
+    }
+    if (inputPixels > MAX_INPUT_PIXELS || outputPixels > MAX_OUTPUT_PIXELS) {
+      return NextResponse.json({ error: "Resolusi foto terlalu besar untuk proses ini. Coba skala lebih kecil atau foto dengan resolusi lebih rendah." }, { status: 413 });
+    }
+
+    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN, fileEncodingStrategy: "upload" });
     const prediction = await replicate.predictions.create({
       version,
-      input: inputFor(dataUri, scale, modelVersion),
+      input: inputFor(file, scale, modelVersion),
     });
     return NextResponse.json({ id: prediction.id, status: prediction.status, output: prediction.output as string | string[] | undefined });
   } catch (reason) {
-    return NextResponse.json({ error: reason instanceof Error ? reason.message : "Replicate belum bisa menerima file ini." }, { status: 502 });
+    return NextResponse.json({ error: predictionErrorMessage(reason) }, { status: 502 });
   }
 }

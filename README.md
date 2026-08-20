@@ -39,16 +39,18 @@ Gunakan HTTPS di reverse proxy dan jangan membuka port 3003 melalui firewall pub
 ## Alur file
 
 1. Browser mengirim foto ke server setelah login.
-2. Server meneruskan foto ke Real-ESRGAN sebagai data URI.
+2. Server memeriksa format dan resolusi, lalu mengunggah file langsung ke Replicate agar file besar tidak membengkak menjadi base64.
 3. Browser memeriksa status prediction Replicate secara berkala.
 4. Setelah sukses, server menyalin output Replicate ke `MEDIA_STORAGE_DIR`.
-5. Library membaca metadata JSON dan file gambar dari disk VPS.
-6. Penghapusan satu foto atau seluruh Library menghapus file dan metadata terkait.
+5. Library membaca metadata JSON dan thumbnail WebP yang dibuat di server; file asli hanya dikirim saat diunduh.
+6. Penghapusan satu foto atau seluruh Library menghapus file asli, thumbnail, dan metadata terkait.
 
 ## Batas
 
 - Format: JPG, PNG, WebP, maksimal 30 MB.
 - Skala: 2×, 4×, dan 6×.
+- Batas resolusi proses: maksimal 25 megapiksel untuk input dan sekitar 250 megapiksel untuk perkiraan output.
 - Batas Library default: 10 GB, dapat diubah melalui `MEDIA_STORAGE_LIMIT_GB`.
+- Thumbnail Library maksimal 640 px dan disimpan sebagai WebP; media lama dibuatkan thumbnail saat pertama kali dibuka.
 - Rate limit bersifat in-memory dan ditujukan untuk satu proses PM2.
 - Backup folder `MEDIA_STORAGE_DIR` diperlukan bila hasil harus dapat dipulihkan setelah kerusakan disk.
