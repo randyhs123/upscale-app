@@ -247,13 +247,12 @@ export function UpscaleStudio() {
     setIsSubmitting(true);
     setUploadProgress(0);
     try {
-      const response = await submitDirectlyToReplicate(file, modelVersion);
-      const result = (await response.json()) as PredictionStart & { error?: string };
-      if (!response.ok || !result.id) throw new Error(result.error ?? "AI belum bisa memulai proses.");
-      if (result.resized && result.originalWidth && result.originalHeight && result.processedWidth && result.processedHeight) {
-        setNotice(`Foto ${formatDimensions(result.originalWidth, result.originalHeight)} (${formatMegapixels(result.originalWidth, result.originalHeight)}) otomatis disesuaikan menjadi ${formatDimensions(result.processedWidth, result.processedHeight)} agar tetap stabil pada skala ${scale}.`);
+      const { ok, data } = await submitDirectlyToReplicate(file, modelVersion);
+      if (!ok || !data.id) throw new Error(data.error ?? "AI belum bisa memulai proses.");
+      if (data.resized && data.originalWidth && data.originalHeight && data.processedWidth && data.processedHeight) {
+        setNotice(`Foto ${formatDimensions(data.originalWidth, data.originalHeight)} (${formatMegapixels(data.originalWidth, data.originalHeight)}) otomatis disesuaikan menjadi ${formatDimensions(data.processedWidth, data.processedHeight)} agar tetap stabil pada skala ${scale}.`);
       }
-      setJob(result);
+      setJob(data);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Foto belum dapat diproses.");
     } finally {
@@ -262,11 +261,29 @@ export function UpscaleStudio() {
   }
 
   function submitDirectlyToReplicate(source: File, model: RealEsrganVersion) {
-    const formData = new FormData();
-    formData.set("file", source);
-    formData.set("scale", scale);
-    formData.set("modelVersion", model);
-    return fetch("/api/predictions/direct", { method: "POST", body: formData });
+    return new Promise<{ ok: boolean; data: PredictionStart & { error?: string } }>((resolve, reject) => {
+      const formData = new FormData();
+      formData.set("file", source);
+      formData.set("scale", scale);
+      formData.set("modelVersion", model);
+      const request = new XMLHttpRequest();
+      request.open("POST", "/api/predictions/direct");
+      request.responseType = "json";
+      request.timeout = 5 * 60 * 1000;
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) setUploadProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      };
+      request.onload = () => {
+        setUploadProgress(100);
+        resolve({
+          ok: request.status >= 200 && request.status < 300,
+          data: (request.response ?? {}) as PredictionStart & { error?: string },
+        });
+      };
+      request.onerror = () => reject(new Error("Foto belum dapat diunggah. Periksa koneksi lalu coba lagi."));
+      request.ontimeout = () => reject(new Error("Unggahan memakan waktu terlalu lama. Coba lagi."));
+      request.send(formData);
+    });
   }
 
   function reset() {

@@ -108,6 +108,7 @@ export async function storeRemoteMedia(input: { id: string; output: string; file
     return publicItem(item);
   } catch (error) {
     await unlink(temporaryPath).catch(() => undefined);
+    await unlink(finalPath).catch(() => undefined);
     throw error;
   }
 }

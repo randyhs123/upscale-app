@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAccessSettings, isProductionConfigurationInvalid, SESSION_COOKIE, verifySignedValue } from "@/lib/security";
+import { getAccessSettings, isProductionConfigurationInvalid, SESSION_COOKIE, verifySessionValue } from "@/lib/security";
 
 export async function proxy(request: NextRequest) {
   if (isProductionConfigurationInvalid()) {
@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const signedSession = request.cookies.get(SESSION_COOKIE)?.value;
-  const valid = await verifySignedValue(signedSession, "studio-access", settings.secret);
+  const valid = await verifySessionValue(signedSession, settings.secret);
   if (valid) return NextResponse.next();
 
   if (path.startsWith("/api/")) {

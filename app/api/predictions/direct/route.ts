@@ -32,18 +32,17 @@ async function prepareImage(input: { data: Buffer; mime: string; width: number; 
   const transformer = sharp(input.data)
     .rotate()
     .resize({ width: targetWidth, height: targetHeight, fit: "inside", withoutEnlargement: true });
-  const data = input.mime === "image/png"
-    ? await transformer.png().toBuffer()
+  const { data, info } = input.mime === "image/png"
+    ? await transformer.png().toBuffer({ resolveWithObject: true })
     : input.mime === "image/webp"
-    ? await transformer.webp({ quality: 95 }).toBuffer()
-    : await transformer.jpeg({ quality: 95 }).toBuffer();
-  const metadata = await sharp(data).metadata();
+    ? await transformer.webp({ quality: 95 }).toBuffer({ resolveWithObject: true })
+    : await transformer.jpeg({ quality: 95 }).toBuffer({ resolveWithObject: true });
 
   return {
     data,
     mime: input.mime,
-    width: metadata.width ?? targetWidth,
-    height: metadata.height ?? targetHeight,
+    width: info.width ?? targetWidth,
+    height: info.height ?? targetHeight,
     resized: true,
   };
 }

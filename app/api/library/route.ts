@@ -81,6 +81,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   if (!(await hasValidSession(request))) return jsonError("Sesi sudah berakhir. Masuk lagi.", 401);
   const id = new URL(request.url).searchParams.get("id");
+  if (id && !isPredictionId(id)) return jsonError("ID media tidak valid.", 400);
   try {
     if (id) await deleteMedia(id); else await clearMedia();
     return NextResponse.json({ ok: true });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { consumeRateLimit, createSignedValue, getAccessSettings, requestIdentity } from "@/lib/security";
+import { SESSION_COOKIE, SESSION_TTL_MS, consumeRateLimit, createSessionValue, getAccessSettings, requestIdentity, safeEqualStrings } from "@/lib/security";
 
 export async function POST(request: Request) {
   const settings = getAccessSettings();
@@ -22,18 +22,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request tidak valid." }, { status: 400 });
   }
 
-  if (typeof body.code !== "string" || body.code.length === 0 || body.code !== settings.code) {
+  if (typeof body.code !== "string" || body.code.length === 0 || !safeEqualStrings(body.code, settings.code)) {
     return NextResponse.json({ error: "Kode akses tidak cocok." }, { status: 401 });
   }
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
-    name: "cetak_naik_access",
-    value: await createSignedValue("studio-access", settings.secret),
+    name: SESSION_COOKIE,
+    value: await createSessionValue(settings.secret),
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
     path: "/",
   });
   return response;
