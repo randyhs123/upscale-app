@@ -65,29 +65,28 @@ const PRINT_DPI = 300;
 const MAX_CANVAS_EDGE = 8000;
 const MAX_CANVAS_PIXELS = 36_000_000;
 const A4 = { width: 210, height: 297 };
-const DEFAULT_MARGIN = 10;
 const DEFAULT_GAP = 3;
 
 const PRESETS: GridPreset[] = [
-  { id: "copy-2-columns", label: "2 × 1", detail: "Salin foto", mode: "copy", paper: "source", rows: 1, columns: 2 },
-  { id: "copy-3-columns", label: "3 × 1", detail: "Salin foto", mode: "copy", paper: "source", rows: 1, columns: 3 },
-  { id: "copy-2-rows", label: "1 × 2", detail: "Salin foto", mode: "copy", paper: "source", rows: 2, columns: 1 },
-  { id: "copy-3-rows", label: "1 × 3", detail: "Salin foto", mode: "copy", paper: "source", rows: 3, columns: 1 },
-  { id: "copy-2x2", label: "2 × 2", detail: "Salin foto", mode: "copy", paper: "source", rows: 2, columns: 2 },
-  { id: "copy-3x3", label: "3 × 3", detail: "Salin foto", mode: "copy", paper: "source", rows: 3, columns: 3 },
-  { id: "split-2-vertical", label: "2 × 1", detail: "Bagi kiri-kanan", mode: "split", paper: "source", rows: 1, columns: 2 },
-  { id: "split-2-horizontal", label: "1 × 2", detail: "Bagi atas-bawah", mode: "split", paper: "source", rows: 2, columns: 1 },
-  { id: "split-3-vertical", label: "3 × 1", detail: "Bagi kiri-kanan", mode: "split", paper: "source", rows: 1, columns: 3 },
-  { id: "split-3-horizontal", label: "1 × 3", detail: "Bagi atas-bawah", mode: "split", paper: "source", rows: 3, columns: 1 },
-  { id: "id-2x3", label: "2 × 3 cm", detail: "ID card · A4", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 20, height: 30 } },
-  { id: "id-3x4", label: "3 × 4 cm", detail: "ID card · A4", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 30, height: 40 } },
-  { id: "id-4x6", label: "4 × 6 cm", detail: "Foto · A4", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 40, height: 60 } },
+  { id: "copy-2-columns", label: "2 berdampingan", detail: "Salin foto", mode: "copy", paper: "source", rows: 1, columns: 2 },
+  { id: "copy-3-columns", label: "3 berdampingan", detail: "Salin foto", mode: "copy", paper: "source", rows: 1, columns: 3 },
+  { id: "copy-2-rows", label: "2 bertingkat", detail: "Salin foto", mode: "copy", paper: "source", rows: 2, columns: 1 },
+  { id: "copy-3-rows", label: "3 bertingkat", detail: "Salin foto", mode: "copy", paper: "source", rows: 3, columns: 1 },
+  { id: "copy-2x2", label: "4 foto (2 × 2)", detail: "Salin foto", mode: "copy", paper: "source", rows: 2, columns: 2 },
+  { id: "copy-3x3", label: "9 foto (3 × 3)", detail: "Salin foto", mode: "copy", paper: "source", rows: 3, columns: 3 },
+  { id: "split-2-vertical", label: "Bagi 2 kiri-kanan", detail: "Potong foto", mode: "split", paper: "source", rows: 1, columns: 2 },
+  { id: "split-2-horizontal", label: "Bagi 2 atas-bawah", detail: "Potong foto", mode: "split", paper: "source", rows: 2, columns: 1 },
+  { id: "split-3-vertical", label: "Bagi 3 kiri-kanan", detail: "Potong foto", mode: "split", paper: "source", rows: 1, columns: 3 },
+  { id: "split-3-horizontal", label: "Bagi 3 atas-bawah", detail: "Potong foto", mode: "split", paper: "source", rows: 3, columns: 1 },
+  { id: "id-2x3", label: "Pas foto 2 × 3 cm", detail: "A4 · ukuran asli", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 20, height: 30 } },
+  { id: "id-3x4", label: "Pas foto 3 × 4 cm", detail: "A4 · ukuran asli", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 30, height: 40 } },
+  { id: "id-4x6", label: "Foto 4 × 6 cm", detail: "A4 · ukuran asli", mode: "copy", paper: "a4", rows: 1, columns: 1, cellMm: { width: 40, height: 60 } },
 ];
 
 const PRESET_GROUPS = [
   { label: "Salin foto", icon: Grid3x3, ids: ["copy-2-columns", "copy-3-columns", "copy-2-rows", "copy-3-rows", "copy-2x2", "copy-3x3"] },
   { label: "Bagi foto", icon: LayoutColumns, ids: ["split-2-vertical", "split-2-horizontal", "split-3-vertical", "split-3-horizontal"] },
-  { label: "Siap cetak", icon: ScanGrid, ids: ["id-2x3", "id-3x4", "id-4x6"] },
+  { label: "Ukuran cetak", icon: ScanGrid, ids: ["id-2x3", "id-3x4", "id-4x6"] },
 ] as const;
 
 function clampInt(value: number | null, min: number, max: number) {
@@ -116,19 +115,17 @@ function buildLayout(sourceWidth: number, sourceHeight: number, options: {
   orientation: Orientation;
   rows: number;
   columns: number;
-  marginMm: number;
   gapMm: number;
   cellMm: CellSize | null;
 }) : GridLayout {
-  const margin = mmToPx(Math.max(0, options.marginMm));
   const gap = mmToPx(Math.max(0, options.gapMm));
   const cells: GridCell[] = [];
   let canvasWidth: number;
   let canvasHeight: number;
   let cellWidth: number;
   let cellHeight: number;
-  let startX = margin;
-  let startY = margin;
+  let startX = 0;
+  let startY = 0;
 
   if (options.paper === "a4") {
     const baseWidth = mmToPx(A4.width);
@@ -139,12 +136,12 @@ function buildLayout(sourceWidth: number, sourceHeight: number, options: {
     if (options.cellMm) {
       cellWidth = mmToPx(options.cellMm.width);
       cellHeight = mmToPx(options.cellMm.height);
-      const availableWidth = canvasWidth - margin * 2;
-      const availableHeight = canvasHeight - margin * 2;
+      const availableWidth = canvasWidth;
+      const availableHeight = canvasHeight;
       const columns = Math.max(1, Math.floor((availableWidth + gap) / (cellWidth + gap)));
       const rows = Math.max(1, Math.floor((availableHeight + gap) / (cellHeight + gap)));
-      startX = Math.max(margin, Math.round((canvasWidth - (columns * cellWidth + (columns - 1) * gap)) / 2));
-      startY = Math.max(margin, Math.round((canvasHeight - (rows * cellHeight + (rows - 1) * gap)) / 2));
+      startX = Math.max(0, Math.round((canvasWidth - (columns * cellWidth + (columns - 1) * gap)) / 2));
+      startY = Math.max(0, Math.round((canvasHeight - (rows * cellHeight + (rows - 1) * gap)) / 2));
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
           cells.push({
@@ -162,15 +159,15 @@ function buildLayout(sourceWidth: number, sourceHeight: number, options: {
       return { width: canvasWidth, height: canvasHeight, cells };
     }
 
-    cellWidth = (canvasWidth - margin * 2 - (options.columns - 1) * gap) / options.columns;
-    cellHeight = (canvasHeight - margin * 2 - (options.rows - 1) * gap) / options.rows;
+    cellWidth = (canvasWidth - (options.columns - 1) * gap) / options.columns;
+    cellHeight = (canvasHeight - (options.rows - 1) * gap) / options.rows;
   } else {
     const sourceCellWidth = options.mode === "split" ? sourceWidth / options.columns : sourceWidth;
     const sourceCellHeight = options.mode === "split" ? sourceHeight / options.rows : sourceHeight;
     cellWidth = sourceCellWidth;
     cellHeight = sourceCellHeight;
-    canvasWidth = margin * 2 + options.columns * cellWidth + (options.columns - 1) * gap;
-    canvasHeight = margin * 2 + options.rows * cellHeight + (options.rows - 1) * gap;
+    canvasWidth = options.columns * cellWidth + (options.columns - 1) * gap;
+    canvasHeight = options.rows * cellHeight + (options.rows - 1) * gap;
   }
 
   if (cellWidth < 1 || cellHeight < 1) throw new Error("Grid terlalu padat untuk ukuran kertas ini.");
@@ -224,7 +221,6 @@ async function renderGrid(source: string, options: {
   orientation: Orientation;
   rows: number;
   columns: number;
-  marginMm: number;
   gapMm: number;
   cellMm: CellSize | null;
   fit: FitMode;
@@ -289,14 +285,12 @@ function CustomGridSettings({
   mode,
   paper,
   orientation,
-  marginMm,
   fit,
   onRowsChange,
   onColumnsChange,
   onModeChange,
   onPaperChange,
   onOrientationChange,
-  onMarginChange,
   onFitChange,
 }: {
   rows: number;
@@ -304,19 +298,17 @@ function CustomGridSettings({
   mode: GridMode;
   paper: Paper;
   orientation: Orientation;
-  marginMm: number;
   fit: FitMode;
   onRowsChange: (value: number | null) => void;
   onColumnsChange: (value: number | null) => void;
   onModeChange: (value: GridMode) => void;
   onPaperChange: (value: Paper) => void;
   onOrientationChange: (value: Orientation) => void;
-  onMarginChange: (value: number | null) => void;
   onFitChange: (value: FitMode) => void;
 }) {
   return (
     <div className="grid gap-4 rounded-2xl border border-border bg-background-subtle p-4 sm:p-5">
-      <div className="grid gap-1"><h4 className="font-semibold text-foreground-intense">Pengaturan grid</h4><p className="text-sm text-foreground-muted">Atur susunan tanpa membuka menu dropdown.</p></div>
+      <div className="grid gap-1"><h4 className="font-semibold text-foreground-intense">Pengaturan grid</h4><p className="text-sm text-foreground-muted">Pilih cara isi, ukuran kertas, dan susunan sel.</p></div>
       <ChoiceButtons
         label="Cara mengisi"
         value={mode}
@@ -328,13 +320,13 @@ function CustomGridSettings({
         <div className="grid gap-1"><ControlLabel>Jumlah kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={onColumnsChange} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <ChoiceButtons label="Media hasil" value={paper} options={[{ value: "source", label: "Mengikuti foto" }, { value: "a4", label: "A4 siap cetak" }]} onValueChange={(value) => onPaperChange(value as Paper)} />
+        <ChoiceButtons label="Media hasil" value={paper} options={[{ value: "source", label: "Mengikuti foto" }, { value: "a4", label: "A4 penuh", detail: "Tanpa margin" }]} onValueChange={(value) => onPaperChange(value as Paper)} />
         <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => onFitChange(value as FitMode)} />
       </div>
       {paper === "a4" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => onOrientationChange(value as Orientation)} />
-          <div className="grid gap-1"><ControlLabel>Margin (mm)</ControlLabel><NumberField value={marginMm} min={0} max={30} size="sm" onValueChange={onMarginChange} /></div>
+          <Badge variant="soft" size="sm" className="w-fit">A4 penuh · tanpa margin</Badge>
         </div>
       ) : null}
     </div>
@@ -379,7 +371,6 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
   const [orientation, setOrientation] = useState<Orientation>("portrait");
   const [rows, setRows] = useState(2);
   const [columns, setColumns] = useState(2);
-  const [marginMm, setMarginMm] = useState(DEFAULT_MARGIN);
   const [gapMm, setGapMm] = useState(DEFAULT_GAP);
   const [cellMm, setCellMm] = useState<CellSize | null>(null);
   const [fit, setFit] = useState<FitMode>("contain");
@@ -426,7 +417,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
         setError("");
       }
     }, 0);
-    renderGrid(sourceUrl, { mode, paper, orientation, rows, columns, marginMm, gapMm, cellMm, fit, format })
+    renderGrid(sourceUrl, { mode, paper, orientation, rows, columns, gapMm, cellMm, fit, format })
       .then((result) => {
         if (!active || version !== renderVersion.current) return;
         setOutput(result.blob);
@@ -445,7 +436,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
         setError(reason instanceof Error ? reason.message : "Grid belum dapat dibuat.");
       });
     return () => { active = false; window.clearTimeout(statusTimer); };
-  }, [sourceUrl, mode, paper, orientation, rows, columns, marginMm, gapMm, cellMm, fit, format]);
+  }, [sourceUrl, mode, paper, orientation, rows, columns, gapMm, cellMm, fit, format]);
 
   const markCustom = useCallback(() => {
     setPresetId("custom");
@@ -662,24 +653,21 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
             mode={mode}
             paper={paper}
             orientation={orientation}
-            marginMm={marginMm}
             fit={fit}
             onRowsChange={updateRows}
             onColumnsChange={updateColumns}
             onModeChange={(value) => { markCustom(); setMode(value); if (value === "split") setPaper("source"); }}
             onPaperChange={(value) => { markCustom(); setPaper(value); }}
             onOrientationChange={setOrientation}
-            onMarginChange={(value) => setMarginMm(clampInt(value, 0, 30))}
             onFitChange={(value) => { markCustom(); setFit(value); }}
           />
         ) : null}
 
         {hasSelection && presetId !== "custom" && paper === "a4" ? (
-          <div className="grid gap-3 rounded-2xl border border-border bg-background-subtle p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-5">
-            <div className="sm:col-span-3"><h4 className="font-semibold text-foreground-intense">Opsi cetak</h4><p className="text-sm text-foreground-muted">Pengaturan tambahan untuk lembar A4.</p></div>
+          <div className="grid gap-3 rounded-2xl border border-border bg-background-subtle p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
+            <div><h4 className="font-semibold text-foreground-intense">Opsi cetak</h4><p className="text-sm text-foreground-muted">A4 penuh dengan area cetak tanpa margin tambahan.</p></div>
             <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => setOrientation(value as Orientation)} />
-            <div className="grid gap-1"><ControlLabel>Margin (mm)</ControlLabel><NumberField value={marginMm} min={0} max={30} size="sm" onValueChange={(value) => setMarginMm(clampInt(value, 0, 30))} /></div>
-            <Badge variant="soft" size="sm" className="w-fit">A4 siap cetak</Badge>
+            <Badge variant="soft" size="sm" className="w-fit">A4 penuh · tanpa margin</Badge>
           </div>
         ) : null}
         {hasSelection ? (
@@ -752,23 +740,20 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               mode={mode}
               paper={paper}
               orientation={orientation}
-              marginMm={marginMm}
               fit={fit}
               onRowsChange={updateRows}
               onColumnsChange={updateColumns}
               onModeChange={(value) => { markCustom(); setMode(value); if (value === "split") setPaper("source"); }}
               onPaperChange={(value) => { markCustom(); setPaper(value); }}
               onOrientationChange={setOrientation}
-              onMarginChange={(value) => setMarginMm(clampInt(value, 0, 30))}
               onFitChange={(value) => { markCustom(); setFit(value); }}
             />
           ) : null}
           {paper === "a4" && presetId !== "custom" ? (
-            <div className="grid gap-3 rounded-2xl border border-border bg-background-subtle p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-5">
-              <div className="sm:col-span-3"><h4 className="font-semibold text-foreground-intense">Opsi cetak</h4><p className="text-sm text-foreground-muted">Pengaturan tambahan untuk lembar A4.</p></div>
+            <div className="grid gap-3 rounded-2xl border border-border bg-background-subtle p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
+              <div><h4 className="font-semibold text-foreground-intense">Opsi cetak</h4><p className="text-sm text-foreground-muted">A4 penuh dengan area cetak tanpa margin tambahan.</p></div>
               <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => setOrientation(value as Orientation)} />
-              <div className="grid gap-1"><ControlLabel>Margin (mm)</ControlLabel><NumberField value={marginMm} min={0} max={30} size="sm" onValueChange={(value) => setMarginMm(clampInt(value, 0, 30))} /></div>
-              <Badge variant="soft" size="sm" className="w-fit">A4 siap cetak</Badge>
+              <Badge variant="soft" size="sm" className="w-fit">A4 penuh · tanpa margin</Badge>
             </div>
           ) : null}
         </section>
