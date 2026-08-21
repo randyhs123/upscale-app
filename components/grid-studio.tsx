@@ -264,6 +264,8 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
   const [columns, setColumns] = useState(2);
   const [gapMm, setGapMm] = useState(DEFAULT_GAP);
   const [cellMm, setCellMm] = useState<CellSize | null>(null);
+  const [isCustomSize, setIsCustomSize] = useState(false);
+  const [isCustomPrint, setIsCustomPrint] = useState(false);
   const [fit, setFit] = useState<FitMode>("contain");
   const [format, setFormat] = useState<OutputFormat>("jpg");
   const [isDragging, setIsDragging] = useState(false);
@@ -364,6 +366,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
     if (value === "split") {
       setPaper("source");
       setCellMm(null);
+      setIsCustomPrint(false);
       setFit("cover");
     } else {
       setFit("contain");
@@ -373,12 +376,21 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
   const changePaper = useCallback((value: string) => {
     if (value !== "source" && value !== "a4") return;
     setPaper(value);
-    if (value === "source") setCellMm(null);
+    if (value === "source") {
+      setCellMm(null);
+      setIsCustomPrint(false);
+    }
   }, []);
 
-  const applyPrintSize = useCallback((size: CellSize | null) => {
+  const selectPrintSize = useCallback((size: CellSize | null) => {
+    setIsCustomPrint(false);
     setCellMm(size ? { ...size } : null);
     if (size) setFit("cover");
+  }, []);
+
+  const selectCustomPrint = useCallback(() => {
+    setIsCustomPrint(true);
+    setCellMm((current) => current ?? { width: 30, height: 40 });
   }, []);
 
   function downloadName() {
@@ -489,12 +501,19 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 <ControlLabel>Ukuran grid</ControlLabel>
                 <div role="group" aria-label="Preset ukuran grid" className="flex flex-wrap gap-2">
                   {SIZE_CHIPS.map((chip) => {
-                    const selected = cellMm === null && rows === chip.rows && columns === chip.columns;
+                    const selected = !isCustomSize && cellMm === null && rows === chip.rows && columns === chip.columns;
                     return (
-                      <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="sm" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); }}>{chip.label}</Button>
+                      <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="sm" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); setIsCustomSize(false); }}>{chip.label}</Button>
                     );
                   })}
+                  <Button type="button" variant={isCustomSize ? "primary" : "outline"} size="sm" aria-pressed={isCustomSize} onClick={() => setIsCustomSize(true)}>Custom</Button>
                 </div>
+                {isCustomSize ? (
+                  <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+                    <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="sm" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
+                    <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -512,11 +531,18 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 <div className="grid gap-1">
                   <ControlLabel>Ukuran cetak</ControlLabel>
                   <div role="group" aria-label="Ukuran cetak" className="flex flex-wrap gap-2">
-                    <Button type="button" variant={!cellMm ? "primary" : "outline"} size="sm" aria-pressed={!cellMm} onClick={() => applyPrintSize(null)}>Bebas</Button>
+                    <Button type="button" variant={!cellMm ? "primary" : "outline"} size="sm" aria-pressed={!cellMm} onClick={() => selectPrintSize(null)}>Bebas</Button>
                     {PRINT_SIZES.map((size) => (
-                      <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="sm" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => applyPrintSize(size)}>{size.label}</Button>
+                      <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="sm" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => selectPrintSize(size)}>{size.label}</Button>
                     ))}
+                    <Button type="button" variant={isCustomPrint || (cellMm !== null && !PRINT_SIZES.some((size) => size.width === cellMm.width && size.height === cellMm.height)) ? "primary" : "outline"} size="sm" aria-pressed={isCustomPrint} onClick={selectCustomPrint}>Custom</Button>
                   </div>
+                  {cellMm && (isCustomPrint || !PRINT_SIZES.some((size) => size.width === cellMm.width && size.height === cellMm.height)) ? (
+                    <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+                      <div className="grid gap-1"><ControlLabel>Lebar (cm)</ControlLabel><NumberField value={cellMm.width / 10} min={1} max={29} size="sm" onValueChange={(value) => setCellMm({ width: clampInt(value, 1, 29) * 10, height: cellMm.height })} inputProps={{ "aria-label": "Lebar cetakan dalam cm" }} /></div>
+                      <div className="grid gap-1"><ControlLabel>Tinggi (cm)</ControlLabel><NumberField value={cellMm.height / 10} min={1} max={29} size="sm" onValueChange={(value) => setCellMm({ width: cellMm.width, height: clampInt(value, 1, 29) * 10 })} inputProps={{ "aria-label": "Tinggi cetakan dalam cm" }} /></div>
+                    </div>
+                  ) : null}
                   {cellMm ? <p className="text-xs text-foreground-muted">Jumlah sel otomatis mengikuti ukuran kertas.</p> : null}
                 </div>
               </div>
@@ -531,12 +557,6 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                   <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => { if (value === "cover" || value === "contain") setFit(value); }} />
                   <GapControl value={gapMm} onValueChange={(value) => setGapMm(clampInt(value, 0, 20))} />
                 </div>
-                {!(paper === "a4" && cellMm) ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="sm" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
-                    <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
-                  </div>
-                ) : null}
               </div>
             </details>
             {error ? <Alert variant="error" layout="inline"><AlertIcon><AlertTriangle /></AlertIcon><AlertTitle as="div">Grid bermasalah</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
