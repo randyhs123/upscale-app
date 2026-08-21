@@ -21,7 +21,6 @@ import { Button, buttonVariants } from "@appica/ui-react/button";
 import {
   Card,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardMedia,
   CardTitle,
@@ -63,20 +62,19 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
           <Badge variant="outline" size="sm">{formatDate(item.createdAt)}</Badge>
         </div>
       </CardHeader>
-      <CardFooter className="flex-col items-stretch gap-1 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:p-4">
+      <div className="flex items-center gap-2 p-3 pt-0 sm:p-4 sm:pt-0">
         <a
-          className={`${buttonVariants({ variant: "soft", size: "sm" })} w-full justify-center sm:w-auto`}
+          className={`${buttonVariants({ variant: "soft", size: "sm" })} h-8 min-w-0 flex-1 justify-center`}
           href={`${imageUrl}?download=1`}
           download={item.filename}
         >
           <FileDownload data-icon="start" />
           Unduh
         </a>
-        <Button type="button" variant="ghost" size="sm" className="w-full justify-center text-error-intense hover:bg-error-subtle sm:w-auto" onClick={() => onDelete(item.id)}>
-          <Trash data-icon="start" />
-          Hapus
+        <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-error-intense hover:bg-error-subtle" onClick={() => onDelete(item.id)} aria-label={`Hapus ${item.filename}`}>
+          <Trash />
         </Button>
-      </CardFooter>
+      </div>
     </Card>
   );
 }
@@ -95,14 +93,14 @@ function MediaListRow({ item, onDelete }: { item: MediaItem; onDelete: (id: stri
         <p className="truncate text-xs text-foreground-muted">{item.model} · {item.scale} · {formatBytes(item.size)}</p>
       </div>
       <a
-        className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        className={`${buttonVariants({ variant: "ghost", size: "icon-sm" })} shrink-0`}
         href={`${imageUrl}?download=1`}
         download={item.filename}
         aria-label={`Unduh ${item.filename}`}
       >
         <FileDownload />
       </a>
-      <Button type="button" variant="ghost" size="icon-sm" className="text-error-intense hover:bg-error-subtle" aria-label={`Hapus ${item.filename}`} onClick={() => onDelete(item.id)}>
+      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-error-intense hover:bg-error-subtle" aria-label={`Hapus ${item.filename}`} onClick={() => onDelete(item.id)}>
         <Trash />
       </Button>
     </li>
@@ -222,10 +220,10 @@ export function MediaLibrary() {
 
         {items.length ? (
           <>
-            <ul className="grid gap-2 sm:hidden">
+            <ul className="grid min-w-0 gap-2 sm:hidden">
               {items.map((item) => <MediaListRow key={item.id} item={item} onDelete={askRemoveItem} />)}
             </ul>
-            <div className="hidden grid-cols-3 gap-3 sm:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            <div className="hidden min-w-0 grid-cols-3 gap-3 sm:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
             </div>
           </>
