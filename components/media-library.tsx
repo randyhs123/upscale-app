@@ -81,6 +81,34 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
   );
 }
 
+function MediaListRow({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+  const imageUrl = `/api/library/${encodeURIComponent(item.id)}/file`;
+  const thumbnailUrl = `/api/library/${encodeURIComponent(item.id)}/thumbnail`;
+
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-border bg-background p-2">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-background-muted">
+        <Image src={thumbnailUrl} alt="" fill unoptimized loading="lazy" sizes="48px" className="object-cover" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground-intense">{item.filename}</p>
+        <p className="truncate text-xs text-foreground-muted">{item.model} · {item.scale} · {formatBytes(item.size)}</p>
+      </div>
+      <a
+        className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        href={`${imageUrl}?download=1`}
+        download={item.filename}
+        aria-label={`Unduh ${item.filename}`}
+      >
+        <FileDownload />
+      </a>
+      <Button type="button" variant="ghost" size="icon-sm" className="text-error-intense hover:bg-error-subtle" aria-label={`Hapus ${item.filename}`} onClick={() => onDelete(item.id)}>
+        <Trash />
+      </Button>
+    </li>
+  );
+}
+
 function LoadingCard() {
   return (
     <Card frame="solid" className="min-w-0">
@@ -175,8 +203,8 @@ export function MediaLibrary() {
         ) : null}
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3" aria-live="polite">
-            {[0, 1, 2].map((item) => <LoadingCard key={item} />)}
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-live="polite">
+            {[0, 1, 2, 3, 4, 5].map((item) => <LoadingCard key={item} />)}
           </div>
         ) : null}
 
@@ -193,9 +221,14 @@ export function MediaLibrary() {
         ) : null}
 
         {items.length ? (
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3">
-            {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
-          </div>
+          <>
+            <ul className="grid gap-2 sm:hidden">
+              {items.map((item) => <MediaListRow key={item.id} item={item} onDelete={askRemoveItem} />)}
+            </ul>
+            <div className="hidden grid-cols-3 gap-3 sm:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
+            </div>
+          </>
         ) : null}
 
       </section>
