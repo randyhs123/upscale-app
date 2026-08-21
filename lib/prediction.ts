@@ -38,6 +38,12 @@ export function predictionErrorMessage(error: unknown) {
   if (/E1001|unexpected error handling prediction/i.test(message)) {
     return "AI tidak dapat menyelesaikan foto ini. Coba skala lebih kecil atau foto dengan resolusi lebih rendah.";
   }
+  if (/could not find a writer for the specified extension|imwrite_/i.test(message)) {
+    return "AI tidak dapat membaca format foto ini. Simpan foto sebagai JPG atau PNG lalu coba lagi.";
+  }
+  if (/Cog: Got error trying to upload output files/i.test(message)) {
+    return "AI sudah memproses foto, tetapi hasilnya gagal dikirim. Coba lagi.";
+  }
   return message.slice(0, 300) || "AI belum dapat menyelesaikan foto ini.";
 }
 

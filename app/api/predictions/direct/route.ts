@@ -1,10 +1,26 @@
 import Replicate from "replicate";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
+import { createPredictionInput } from "@/lib/prediction-input";
 import { consumeRateLimit, hasValidSession, requestIdentity } from "@/lib/security";
 import { DEFAULT_REAL_ESRGAN_VERSION, IMAGE_LIMIT, IMAGE_TYPES, MAX_INPUT_PIXELS, MAX_OUTPUT_PIXELS, inputFor, isImageScale, isRealEsrganVersion, predictionErrorMessage, versionFor } from "@/lib/prediction";
 
 export const maxDuration = 60;
+
+function publicOrigin(request: Request) {
+  const configuredOrigin = process.env.APP_PUBLIC_URL;
+  if (configuredOrigin) {
+    try {
+      const url = new URL(configuredOrigin);
+      if (url.protocol === "https:") return url.origin;
+    } catch {
+      // Fall back to the request origin below.
+    }
+  }
+
+  const url = new URL(request.url);
+  return url.protocol === "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ? url.origin : null;
+}
 
 export async function POST(request: Request) {
   if (!(await hasValidSession(request))) return NextResponse.json({ error: "Sesi sudah berakhir. Masuk lagi." }, { status: 401 });
@@ -52,10 +68,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Resolusi foto terlalu besar untuk proses ini. Coba skala lebih kecil atau foto dengan resolusi lebih rendah." }, { status: 413 });
     }
 
-    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN, fileEncodingStrategy: "upload" });
+    const origin = process.env.NODE_ENV === "production" ? publicOrigin(request) : null;
+    if (process.env.NODE_ENV === "production" && !origin) {
+      return NextResponse.json({ error: "APP_PUBLIC_URL belum disetel sebagai HTTPS public origin." }, { status: 500 });
+    }
+    const temporaryInput = origin ? await createPredictionInput(fileBuffer, file.type) : null;
+    const imageInput = temporaryInput
+      ? new URL(`/api/predictions/input/${temporaryInput.id}.${temporaryInput.extension}`, origin as string)
+      : null;
+    if (imageInput && temporaryInput) imageInput.searchParams.set("token", temporaryInput.token);
+
+    const input = imageInput?.toString() ?? `data:${file.type};base64,${fileBuffer.toString("base64")}`;
+    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
     const prediction = await replicate.predictions.create({
       version,
-      input: inputFor(file, scale, modelVersion),
+      input: inputFor(input, scale, modelVersion),
     });
     return NextResponse.json({ id: prediction.id, status: prediction.status, output: prediction.output as string | string[] | undefined });
   } catch (reason) {

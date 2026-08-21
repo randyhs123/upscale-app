@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
   if (!settings) return NextResponse.next();
 
   const path = request.nextUrl.pathname;
-  if (path === "/login" || path === "/api/access" || path.startsWith("/_next/") || path === "/favicon.ico") {
+  if (path === "/login" || path === "/api/access" || path.startsWith("/api/predictions/input/") || path.startsWith("/_next/") || path === "/favicon.ico") {
     return NextResponse.next();
   }
 
