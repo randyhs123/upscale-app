@@ -173,7 +173,7 @@ export function MediaLibrary() {
 
   return (
     <>
-      <section className="grid gap-4 p-3 sm:gap-8 sm:p-6" aria-labelledby="library-title">
+      <section className="grid min-w-0 gap-4 p-3 sm:gap-8 sm:p-6" aria-labelledby="library-title">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid gap-1">
             <div className="flex items-center gap-3">
@@ -201,7 +201,7 @@ export function MediaLibrary() {
         ) : null}
 
         {loading ? (
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-live="polite">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4" aria-live="polite">
             {[0, 1, 2, 3, 4, 5].map((item) => <LoadingCard key={item} />)}
           </div>
         ) : null}
@@ -220,10 +220,10 @@ export function MediaLibrary() {
 
         {items.length ? (
           <>
-            <ul className="grid min-w-0 gap-2 sm:hidden">
+            <ul className="grid min-w-0 grid-cols-1 gap-2 sm:hidden">
               {items.map((item) => <MediaListRow key={item.id} item={item} onDelete={askRemoveItem} />)}
             </ul>
-            <div className="hidden min-w-0 grid-cols-3 gap-3 sm:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            <div className="hidden min-w-0 grid-cols-4 gap-3 sm:grid">
               {items.map((item) => <MediaCard key={item.id} item={item} onDelete={askRemoveItem} />)}
             </div>
           </>
