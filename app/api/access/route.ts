@@ -38,3 +38,22 @@ export async function POST(request: Request) {
   });
   return response;
 }
+
+export async function DELETE() {
+  const settings = getAccessSettings();
+  if (!settings) {
+    return NextResponse.json({ error: "Konfigurasi akses belum lengkap." }, { status: 503 });
+  }
+
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set({
+    name: SESSION_COOKIE,
+    value: "",
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 0,
+    path: "/",
+  });
+  return response;
+}
