@@ -8,6 +8,7 @@ import { Input } from "@appica/ui-react/input";
 import { NumberField } from "@appica/ui-react/number-field";
 import {
   AlertTriangle,
+  ChevronDown,
   CircleCheck,
   CloudUpload,
   FileDownload,
@@ -481,55 +482,63 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
             <p className="mx-auto w-full max-w-4xl px-1 text-xs text-foreground-muted">Garis tipis pada preview hanya penanda batas sel dan margin — tidak ikut tersimpan di file.</p>
           </section>
 
-          <section className="grid gap-5 border-t border-border p-4 sm:gap-6 sm:p-6" aria-labelledby="grid-settings-title">
+          <section className="grid gap-4 border-t border-border p-4 sm:gap-5 sm:p-6" aria-labelledby="grid-settings-title">
             <h2 id="grid-settings-title" className="sr-only">Pengaturan grid</h2>
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
-              <div className="grid content-start gap-4">
-                <ChoiceButtons
-                  label="Cara mengisi"
-                  value={mode}
-                  options={[{ value: "copy", label: "Salin foto", detail: "Foto sama tiap sel" }, { value: "split", label: "Potong foto", detail: "Bagian beda per sel" }]}
-                  onValueChange={changeMode}
-                />
-                <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => { if (value === "cover" || value === "contain") setFit(value); }} />
-                <GapControl value={gapMm} onValueChange={(value) => setGapMm(clampInt(value, 0, 20))} />
+            {!(paper === "a4" && cellMm) ? (
+              <div className="grid gap-1">
+                <ControlLabel>Ukuran grid</ControlLabel>
+                <div role="group" aria-label="Preset ukuran grid" className="flex flex-wrap gap-2">
+                  {SIZE_CHIPS.map((chip) => {
+                    const selected = cellMm === null && rows === chip.rows && columns === chip.columns;
+                    return (
+                      <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="sm" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); }}>{chip.label}</Button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid content-start gap-4">
-                <ChoiceButtons label="Media hasil" value={paper} options={[{ value: "source", label: "Ikuti foto" }, { value: "a4", label: "A4 penuh", detail: "Tanpa margin" }]} onValueChange={changePaper} />
-                {paper === "a4" ? (
-                  <>
-                    <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => { if (value === "portrait" || value === "landscape") setOrientation(value); }} />
-                    <div className="grid gap-1">
-                      <ControlLabel>Ukuran cetak</ControlLabel>
-                      <div role="group" aria-label="Ukuran cetak" className="flex flex-wrap gap-2">
-                        <Button type="button" variant={!cellMm ? "primary" : "outline"} size="sm" aria-pressed={!cellMm} onClick={() => applyPrintSize(null)}>Bebas</Button>
-                        {PRINT_SIZES.map((size) => (
-                          <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="sm" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => applyPrintSize(size)}>{size.label}</Button>
-                        ))}
-                      </div>
-                      {cellMm ? <p className="text-xs text-foreground-muted">Jumlah sel otomatis mengikuti ukuran kertas.</p> : null}
-                    </div>
-                  </>
-                ) : null}
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ChoiceButtons
+                label="Cara mengisi"
+                value={mode}
+                options={[{ value: "copy", label: "Salin foto" }, { value: "split", label: "Potong foto" }]}
+                onValueChange={changeMode}
+              />
+              <ChoiceButtons label="Media hasil" value={paper} options={[{ value: "source", label: "Ikuti foto" }, { value: "a4", label: "A4 penuh" }]} onValueChange={changePaper} />
+            </div>
+            {paper === "a4" ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => { if (value === "portrait" || value === "landscape") setOrientation(value); }} />
+                <div className="grid gap-1">
+                  <ControlLabel>Ukuran cetak</ControlLabel>
+                  <div role="group" aria-label="Ukuran cetak" className="flex flex-wrap gap-2">
+                    <Button type="button" variant={!cellMm ? "primary" : "outline"} size="sm" aria-pressed={!cellMm} onClick={() => applyPrintSize(null)}>Bebas</Button>
+                    {PRINT_SIZES.map((size) => (
+                      <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="sm" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => applyPrintSize(size)}>{size.label}</Button>
+                    ))}
+                  </div>
+                  {cellMm ? <p className="text-xs text-foreground-muted">Jumlah sel otomatis mengikuti ukuran kertas.</p> : null}
+                </div>
+              </div>
+            ) : null}
+            <details className="group rounded-xl border border-border bg-background-subtle">
+              <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-foreground-intense [&::-webkit-details-marker]:hidden">
+                Opsi lanjutan
+                <ChevronDown className="size-4 text-foreground-muted transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="grid gap-4 border-t border-border p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => { if (value === "cover" || value === "contain") setFit(value); }} />
+                  <GapControl value={gapMm} onValueChange={(value) => setGapMm(clampInt(value, 0, 20))} />
+                </div>
                 {!(paper === "a4" && cellMm) ? (
-                  <div className="grid gap-1">
-                    <ControlLabel>Ukuran grid</ControlLabel>
-                    <div role="group" aria-label="Preset ukuran grid" className="flex flex-wrap gap-2">
-                      {SIZE_CHIPS.map((chip) => {
-                        const selected = cellMm === null && rows === chip.rows && columns === chip.columns;
-                        return (
-                          <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="sm" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); }}>{chip.label}</Button>
-                        );
-                      })}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="sm" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
-                      <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
-                    </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="sm" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
+                    <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
                   </div>
                 ) : null}
               </div>
-            </div>
+            </details>
             {error ? <Alert variant="error" layout="inline"><AlertIcon><AlertTriangle /></AlertIcon><AlertTitle as="div">Grid bermasalah</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
           </section>
 
@@ -538,12 +547,21 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               {librarySaveState === "saving" ? <p className="px-3 pt-3 text-sm text-foreground-muted" role="status">Menyimpan hasil ke Library…</p> : null}
               {librarySaveState === "saved" ? <p className="flex items-center gap-2 px-3 pt-3 text-sm text-success-intense" role="status"><CircleCheck className="size-4" />Tersimpan di Library.</p> : null}
               {librarySaveState === "error" ? <div className="flex flex-wrap items-center gap-2 px-3 pt-3 text-sm text-error-intense" role="alert"><span>{libraryError}</span><Button type="button" variant="ghost" size="sm" onClick={saveToLibrary}>Coba lagi</Button></div> : null}
-              <div className="grid gap-3 border-b border-border p-3 sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-end sm:p-4">
-                <div className="grid gap-0.5">
-                  <span className="text-sm font-medium text-foreground-intense">Simpan sebagai</span>
-                  <span className="text-xs text-foreground-muted">JPG lebih kecil, PNG lebih tajam.</span>
+              <div className="flex items-center justify-end gap-2 border-b border-border px-3 py-2 sm:px-4">
+                <span className="text-xs text-foreground-muted">Format file</span>
+                <div role="group" aria-label="Format file" className="flex overflow-hidden rounded-sm border border-border-strong">
+                  {(["jpg", "png"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={format === value}
+                      className={`px-3 py-1.5 text-xs font-medium uppercase transition-colors ${format === value ? "bg-primary text-primary-foreground" : "bg-background text-foreground-muted hover:bg-background-subtle hover:text-foreground-intense"}`}
+                      onClick={() => setFormat(value)}
+                    >
+                      {value}
+                    </button>
+                  ))}
                 </div>
-                <ChoiceButtons label="Format file" value={format} options={[{ value: "jpg", label: "JPG" }, { value: "png", label: "PNG" }]} onValueChange={(value) => { if (value === "jpg" || value === "png") setFormat(value); }} />
               </div>
               <CardFooter className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
                 {outputUrl ? <a className={`${buttonVariants({ variant: "primary", size: "md" })} w-full justify-center`} download={downloadName()} href={outputUrl}><FileDownload data-icon="start" />Unduh grid</a> : <Button type="button" variant="primary" size="md" disabled className="w-full justify-center"><FileDownload data-icon="start" />Unduh grid</Button>}
