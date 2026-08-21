@@ -37,6 +37,7 @@ const MediaLibrary = dynamic(() => import("@/components/media-library").then((mo
 });
 
 type Job = { id: string; status: string; output?: string | string[]; error?: string };
+type PredictionStart = Job & { resized?: boolean; originalWidth?: number; originalHeight?: number; processedWidth?: number; processedHeight?: number };
 type StoredJob = Job & { createdAt: number };
 type StudioView = "upscale" | "grid" | "library";
 type LibrarySaveState = "idle" | "saving" | "saved" | "error";
@@ -63,6 +64,14 @@ function outputUrl(output?: string | string[]) {
 
 function formatSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(size >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function formatDimensions(width: number, height: number) {
+  return `${width.toLocaleString("id-ID")} × ${height.toLocaleString("id-ID")} px`;
+}
+
+function formatMegapixels(width: number, height: number) {
+  return `${((width * height) / 1_000_000).toFixed(1).replace(".", ",")} MP`;
 }
 
 function isFinished(status?: string) {
@@ -239,8 +248,11 @@ export function UpscaleStudio() {
     setUploadProgress(0);
     try {
       const response = await submitDirectlyToReplicate(file, modelVersion);
-      const result = (await response.json()) as Job & { error?: string };
+      const result = (await response.json()) as PredictionStart & { error?: string };
       if (!response.ok || !result.id) throw new Error(result.error ?? "AI belum bisa memulai proses.");
+      if (result.resized && result.originalWidth && result.originalHeight && result.processedWidth && result.processedHeight) {
+        setNotice(`Foto ${formatDimensions(result.originalWidth, result.originalHeight)} (${formatMegapixels(result.originalWidth, result.originalHeight)}) otomatis disesuaikan menjadi ${formatDimensions(result.processedWidth, result.processedHeight)} agar tetap stabil pada skala ${scale}.`);
+      }
       setJob(result);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Foto belum dapat diproses.");
@@ -399,7 +411,7 @@ export function UpscaleStudio() {
                   <div className="grid content-start gap-3">
                     <div>
                       <p id="scale-label" className="font-medium text-foreground-intense">Ukuran hasil</p>
-                      <p className="text-xs text-foreground-muted">Semakin besar, semakin lama prosesnya.</p>
+                      <p className="text-xs text-foreground-muted">Foto besar akan disesuaikan otomatis bila diperlukan.</p>
                     </div>
                     <RadioGroup aria-labelledby="scale-label" value={scale} onValueChange={(value) => { if (isImageScale(value)) setScale(value); }} className="grid gap-2">
                       {SCALE_OPTIONS.map((option) => (
@@ -481,6 +493,7 @@ export function UpscaleStudio() {
                   <li className={stageClass("process")}><span className="block font-semibold">Proses</span><span className="text-foreground-muted">03</span></li>
                   <li className={stageClass("done")}><span className="block font-semibold">Hasil</span><span className="text-foreground-muted">04</span></li>
                 </ol>
+                {notice ? <StatusAlert variant="info" title="Foto disesuaikan">{notice}</StatusAlert> : null}
                 <p className="text-sm text-foreground-muted">{statusDetail}</p>
                 <div className="flex justify-end">
                   {processing ? <Button type="button" variant="ghost" size="sm" className="text-error-intense hover:bg-error-subtle" disabled={isCancelling} onClick={cancel}>{isCancelling ? "Membatalkan..." : "Batalkan proses"}</Button> : <span />}
@@ -492,6 +505,7 @@ export function UpscaleStudio() {
           {view === "upscale" && (job?.status === "failed" || job?.status === "aborted") ? (
             <section className="border-t border-border p-4 sm:p-6">
               <StatusAlert variant="error" title="Foto belum berhasil diproses">{job.error ?? "Foto tidak dapat diselesaikan. Coba lagi dengan foto berbeda."}</StatusAlert>
+              {notice ? <div className="mt-3"><StatusAlert variant="info" title="Foto disesuaikan">{notice}</StatusAlert></div> : null}
               <div className="mt-4 flex justify-end"><Button type="button" variant="secondary" onClick={() => setJob(null)}><Refresh data-icon="start" />Coba lagi</Button></div>
             </section>
           ) : null}
@@ -510,6 +524,7 @@ export function UpscaleStudio() {
                 <h2 id="result-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Foto siap diunduh</h2>
                 <p className="text-sm text-foreground-muted">Unduh segera. Link hasil Replicate dapat kedaluwarsa.</p>
               </div>
+              {notice ? <StatusAlert variant="info" title="Foto disesuaikan">{notice}</StatusAlert> : null}
               <Card frame={false} className="mx-auto w-full max-w-xl" render={<div />}>
                 <CardMedia className="aspect-[4/3] bg-background-muted">
                   <Image alt="Hasil upscale foto" src={output} unoptimized fill sizes="(max-width: 640px) 90vw, 560px" className="object-contain" />

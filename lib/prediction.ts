@@ -29,6 +29,11 @@ export function isImageScale(value: unknown): value is ImageScale {
   return value === "2x" || value === "4x" || value === "6x";
 }
 
+export function maxInputPixelsForScale(scale: ImageScale) {
+  const scaleFactor = Number(scale.slice(0, -1));
+  return Math.min(MAX_INPUT_PIXELS, Math.floor(MAX_OUTPUT_PIXELS / scaleFactor ** 2));
+}
+
 export function isRealEsrganVersion(value: unknown): value is RealEsrganVersion {
   return typeof value === "string" && REAL_ESRGAN_VERSIONS.includes(value as RealEsrganVersion);
 }

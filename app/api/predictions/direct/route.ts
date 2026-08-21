@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { createPredictionInput } from "@/lib/prediction-input";
 import { consumeRateLimit, hasValidSession, requestIdentity } from "@/lib/security";
-import { DEFAULT_REAL_ESRGAN_VERSION, IMAGE_LIMIT, IMAGE_TYPES, MAX_INPUT_PIXELS, MAX_OUTPUT_PIXELS, inputFor, isImageScale, isRealEsrganVersion, predictionErrorMessage, versionFor } from "@/lib/prediction";
+import { DEFAULT_REAL_ESRGAN_VERSION, IMAGE_LIMIT, IMAGE_TYPES, MAX_OUTPUT_PIXELS, inputFor, isImageScale, isRealEsrganVersion, maxInputPixelsForScale, predictionErrorMessage, versionFor } from "@/lib/prediction";
 
 export const maxDuration = 60;
 
@@ -20,6 +20,32 @@ function publicOrigin(request: Request) {
 
   const url = new URL(request.url);
   return url.protocol === "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ? url.origin : null;
+}
+
+async function prepareImage(input: { data: Buffer; mime: string; width: number; height: number }, maxPixels: number) {
+  const inputPixels = input.width * input.height;
+  if (inputPixels <= maxPixels) return { ...input, resized: false };
+
+  const ratio = Math.sqrt(maxPixels / inputPixels);
+  const targetWidth = Math.max(1, Math.floor(input.width * ratio));
+  const targetHeight = Math.max(1, Math.floor(input.height * ratio));
+  const transformer = sharp(input.data)
+    .rotate()
+    .resize({ width: targetWidth, height: targetHeight, fit: "inside", withoutEnlargement: true });
+  const data = input.mime === "image/png"
+    ? await transformer.png().toBuffer()
+    : input.mime === "image/webp"
+    ? await transformer.webp({ quality: 95 }).toBuffer()
+    : await transformer.jpeg({ quality: 95 }).toBuffer();
+  const metadata = await sharp(data).metadata();
+
+  return {
+    data,
+    mime: input.mime,
+    width: metadata.width ?? targetWidth,
+    height: metadata.height ?? targetHeight,
+    resized: true,
+  };
 }
 
 export async function POST(request: Request) {
@@ -60,31 +86,41 @@ export async function POST(request: Request) {
     const height = metadata.height ?? 0;
     const inputPixels = width * height;
     const scaleFactor = Number(scale.slice(0, -1));
-    const outputPixels = inputPixels * scaleFactor ** 2;
     if (!width || !height || !Number.isSafeInteger(inputPixels)) {
       return NextResponse.json({ error: "Foto tidak dapat dibaca. Pilih file gambar lain." }, { status: 400 });
     }
-    if (inputPixels > MAX_INPUT_PIXELS || outputPixels > MAX_OUTPUT_PIXELS) {
-      return NextResponse.json({ error: "Resolusi foto terlalu besar untuk proses ini. Coba skala lebih kecil atau foto dengan resolusi lebih rendah." }, { status: 413 });
+    const prepared = await prepareImage({ data: fileBuffer, mime: file.type, width, height }, maxInputPixelsForScale(scale));
+    const preparedPixels = prepared.width * prepared.height;
+    if (!preparedPixels || preparedPixels * scaleFactor ** 2 > MAX_OUTPUT_PIXELS) {
+      return NextResponse.json({ error: "Foto belum dapat disesuaikan untuk skala ini. Coba pilih skala lebih kecil." }, { status: 422 });
     }
 
     const origin = process.env.NODE_ENV === "production" ? publicOrigin(request) : null;
     if (process.env.NODE_ENV === "production" && !origin) {
       return NextResponse.json({ error: "APP_PUBLIC_URL belum disetel sebagai HTTPS public origin." }, { status: 500 });
     }
-    const temporaryInput = origin ? await createPredictionInput(fileBuffer, file.type) : null;
+    const temporaryInput = origin ? await createPredictionInput(prepared.data, prepared.mime) : null;
     const imageInput = temporaryInput
       ? new URL(`/api/predictions/input/${temporaryInput.id}.${temporaryInput.extension}`, origin as string)
       : null;
     if (imageInput && temporaryInput) imageInput.searchParams.set("token", temporaryInput.token);
 
-    const input = imageInput?.toString() ?? `data:${file.type};base64,${fileBuffer.toString("base64")}`;
+    const input = imageInput?.toString() ?? `data:${prepared.mime};base64,${prepared.data.toString("base64")}`;
     const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
     const prediction = await replicate.predictions.create({
       version,
       input: inputFor(input, scale, modelVersion),
     });
-    return NextResponse.json({ id: prediction.id, status: prediction.status, output: prediction.output as string | string[] | undefined });
+    return NextResponse.json({
+      id: prediction.id,
+      status: prediction.status,
+      output: prediction.output as string | string[] | undefined,
+      resized: prepared.resized,
+      originalWidth: width,
+      originalHeight: height,
+      processedWidth: prepared.width,
+      processedHeight: prepared.height,
+    });
   } catch (reason) {
     return NextResponse.json({ error: predictionErrorMessage(reason) }, { status: 502 });
   }
