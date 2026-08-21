@@ -14,9 +14,11 @@ import {
   ArrowRight,
   CircleCheck,
   CircleX,
+  Clock,
   CloudUpload,
   FileDownload,
   FileUpload,
+  Logout,
   Refresh,
   Sparkles,
   Wand,
@@ -24,6 +26,7 @@ import {
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChangeEvent, DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { DEFAULT_REAL_ESRGAN_VERSION, type RealEsrganVersion, isImageScale } from "@/lib/prediction";
 
@@ -78,6 +81,11 @@ function isFinished(status?: string) {
   return ["succeeded", "failed", "canceled", "aborted"].includes(status ?? "");
 }
 
+function formatElapsed(seconds: number) {
+  if (seconds < 60) return `${seconds} dtk`;
+  return `${Math.floor(seconds / 60)} mnt ${seconds % 60} dtk`;
+}
+
 function outputFilename(sourceName: string | undefined, mime: string, scale: string) {
   const base = (sourceName ?? "foto").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "foto";
   const extension = mime.includes("jpeg") ? "jpg" : mime.includes("webp") ? "webp" : "png";
@@ -96,6 +104,7 @@ function StatusAlert({ variant, title, children }: { variant: "error" | "success
 }
 
 export function UpscaleStudio() {
+  const router = useRouter();
   const [view, setView] = useState<StudioView>("upscale");
   const [file, setFile] = useState<File | null>(null);
   const [job, setJob] = useState<Job | null>(null);
@@ -110,6 +119,7 @@ export function UpscaleStudio() {
   const [modelVersion, setModelVersion] = useState<RealEsrganVersion>(DEFAULT_REAL_ESRGAN_VERSION);
   const [librarySaveState, setLibrarySaveState] = useState<LibrarySaveState>("idle");
   const [saveRetry, setSaveRetry] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestVersion = useRef(0);
   const savedOutputKey = useRef("");
@@ -166,6 +176,12 @@ export function UpscaleStudio() {
   const output = outputUrl(job?.output);
   const processing = Boolean(job && !isFinished(job.status));
   const isWorking = isSubmitting || processing;
+
+  useEffect(() => {
+    if (!processing) return;
+    const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [processing]);
   const focusedView = view === "library" || isWorking || Boolean(job && isFinished(job.status));
   const showSetup = view === "upscale" && !focusedView;
   const selectedModelLabel = MODEL_OPTIONS.find((option) => option.value === modelVersion)?.label ?? "AI";
@@ -246,6 +262,7 @@ export function UpscaleStudio() {
     savedOutputKey.current = "";
     setIsSubmitting(true);
     setUploadProgress(0);
+    setElapsedSeconds(0);
     try {
       const { ok, data } = await submitDirectlyToReplicate(file, modelVersion);
       if (!ok || !data.id) throw new Error(data.error ?? "AI belum bisa memulai proses.");
@@ -298,6 +315,15 @@ export function UpscaleStudio() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  async function signOut() {
+    try {
+      await fetch("/api/access", { method: "DELETE" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
+
   async function cancel() {
     if (!job || isCancelling || !processing) return;
     setError("");
@@ -317,13 +343,15 @@ export function UpscaleStudio() {
   }
 
   const stage = isSubmitting ? "upload" : job?.status === "starting" ? "prepare" : job?.status === "processing" ? "process" : "idle";
-  const progressPct = isSubmitting ? uploadProgress : processing ? null : 0;
   const statusTitle = isSubmitting
     ? uploadProgress ? `Mengunggah ${uploadProgress}%` : "Mengunggah foto"
     : isCancelling ? "Membatalkan proses"
     : stage === "prepare" ? "Menyiapkan foto"
     : "Memproses foto";
-  const statusDetail = isCancelling ? "Mohon tunggu sebentar." : stage === "upload" ? "Foto sedang dikirim dengan aman." : stage === "prepare" ? "AI sedang menyiapkan foto Anda." : "Foto sedang diproses. Biasanya perlu beberapa saat.";
+  const statusDetail = isCancelling ? "Mohon tunggu sebentar."
+    : stage === "upload" ? "Foto sedang dikirim ke server. Kecepatan mengikuti koneksi internet Anda."
+    : stage === "prepare" ? "Foto diterima. AI sedang menyiapkan proses upscale."
+    : "Foto sedang diproses AI. Durasi tergantung ukuran dan skala — biasanya 30 detik sampai beberapa menit. Halaman boleh ditinggal, hasil tetap tersimpan otomatis.";
   const stageClass = (target: "upload" | "prepare" | "process" | "done") => {
     if (target === "upload") return stage === "upload" ? "text-primary" : stage === "prepare" || stage === "process" ? "text-success-intense" : "text-foreground-muted";
     if (target === "prepare") return stage === "prepare" ? "text-primary" : stage === "process" ? "text-success-intense" : "text-foreground-muted";
@@ -342,17 +370,22 @@ export function UpscaleStudio() {
         <Link className="text-base font-semibold tracking-tight text-foreground-intense sm:text-lg" href="/" aria-label="Al Hayaa Studio beranda">
           Al Hayaa <span className="text-primary">Studio</span>
         </Link>
-        <Tabs
-          value={view}
-          onValueChange={(value) => { if ((value === "upscale" || value === "grid" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
-          aria-label="Navigasi studio"
-        >
-          <TabsList variant="pill" size="sm">
-            <TabsTrigger value="upscale">Upscale</TabsTrigger>
-            <TabsTrigger value="grid">Grid</TabsTrigger>
-            <TabsTrigger value="library" disabled={isWorking}>Library</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="flex items-center gap-2">
+          <Tabs
+            value={view}
+            onValueChange={(value) => { if ((value === "upscale" || value === "grid" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
+            aria-label="Navigasi studio"
+          >
+            <TabsList variant="pill" size="sm">
+              <TabsTrigger value="upscale">Upscale</TabsTrigger>
+              <TabsTrigger value="grid">Grid</TabsTrigger>
+              <TabsTrigger value="library" disabled={isWorking}>Library</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Button type="button" variant="ghost" size="icon-sm" className="text-foreground-muted hover:text-foreground-intense" aria-label="Keluar dari studio" title="Keluar" onClick={signOut}>
+            <Logout />
+          </Button>
+        </div>
       </header>
 
       <section className={`grid items-start gap-4 sm:gap-6 ${sectionLayout}`} aria-labelledby="studio-title">
@@ -501,9 +534,21 @@ export function UpscaleStudio() {
               <div className="grid gap-4 rounded-2xl border border-border bg-background-subtle p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-4">
                   <span className="font-medium text-foreground-intense">{statusTitle}</span>
-                  <span className="text-sm tabular-nums text-primary">{typeof progressPct === "number" ? `${progressPct}%` : "..."}</span>
+                  <span className="flex items-center gap-1.5 text-sm tabular-nums text-primary">
+                    {isSubmitting ? (
+                      `${uploadProgress}%`
+                    ) : (
+                      <>
+                        <Clock className="size-4" />
+                        {formatElapsed(elapsedSeconds)}
+                      </>
+                    )}
+                  </span>
                 </div>
-                <Progress value={progressPct} aria-label="Kemajuan proses upscale" />
+                <Progress value={isSubmitting ? uploadProgress : null} aria-label={isSubmitting ? "Kemajuan unggahan foto" : "Foto sedang diproses AI"} />
+                <p className="text-xs text-foreground-muted">
+                  {isSubmitting ? "Persentase menunjukkan kemajuan unggahan." : "Garis bergerak artinya AI masih bekerja — durasi tidak bisa diprediksi, timer di atas menghitung lamanya."}
+                </p>
                 <ol className="grid grid-cols-4 gap-2 text-center text-xs">
                   <li className={stageClass("upload")}><span className="block font-semibold">Unggah</span><span className="text-foreground-muted">01</span></li>
                   <li className={stageClass("prepare")}><span className="block font-semibold">Siapkan</span><span className="text-foreground-muted">02</span></li>
