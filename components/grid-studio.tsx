@@ -271,7 +271,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
   const [output, setOutput] = useState<Blob | null>(null);
   const [librarySaveState, setLibrarySaveState] = useState<LibrarySaveState>("idle");
   const [libraryError, setLibraryError] = useState("");
-  const [renderInfo, setRenderInfo] = useState<{ width: number; height: number; count: number; scale: number } | null>(null);
+  const [renderInfo, setRenderInfo] = useState<{ width: number; height: number; count: number; scale: number; cells: GridCell[] } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const renderVersion = useRef(0);
   const helpId = useId();
@@ -304,7 +304,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
       .then((result) => {
         if (!active || version !== renderVersion.current) return;
         setOutput(result.blob);
-        setRenderInfo({ width: result.layout.width, height: result.layout.height, count: result.layout.cells.length, scale: result.scale });
+        setRenderInfo({ width: result.layout.width, height: result.layout.height, count: result.layout.cells.length, scale: result.scale, cells: result.layout.cells });
         setRenderStatus("ready");
         setLibrarySaveState("idle");
         setLibraryError("");
@@ -447,8 +447,25 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
           <section className="grid gap-3 border-t border-border p-4 sm:gap-4 sm:p-6" aria-label="Preview grid">
             <Card frame={false} inset={false} className="mx-auto w-full max-w-4xl rounded-none" contentProps={{ className: "rounded-none border-0 p-0" }} render={<div />}>
               <div className={`relative w-full bg-background-subtle ${previewDimensions ? "" : "aspect-[4/3]"}`}>
-                {outputUrl && previewDimensions ? (
-                  <Image src={outputUrl} alt="Preview hasil grid" width={previewDimensions.width} height={previewDimensions.height} unoptimized className="block h-auto w-full" />
+                {outputUrl && previewDimensions && renderInfo ? (
+                  <>
+                    <Image src={outputUrl} alt="Preview hasil grid" width={previewDimensions.width} height={previewDimensions.height} unoptimized className="block h-auto w-full" />
+                    <svg viewBox={`0 0 ${renderInfo.width} ${renderInfo.height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+                      {renderInfo.cells.map((cell, index) => (
+                        <rect
+                          key={index}
+                          x={cell.x}
+                          y={cell.y}
+                          width={cell.width}
+                          height={cell.height}
+                          fill="none"
+                          stroke="#0f172a"
+                          strokeOpacity="0.35"
+                          strokeWidth={Math.max(renderInfo.width, renderInfo.height) / 500}
+                        />
+                      ))}
+                    </svg>
+                  </>
                 ) : (
                   <Image src={sourceUrl ?? ""} alt="Foto yang dipilih" fill unoptimized sizes="(max-width: 1024px) 94vw, 800px" className="object-contain opacity-40" />
                 )}
@@ -461,6 +478,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               </p>
               <p className="text-xs text-foreground-muted sm:hidden">{summary}</p>
             </div>
+            <p className="mx-auto w-full max-w-4xl px-1 text-xs text-foreground-muted">Garis tipis pada preview hanya penanda batas sel dan margin — tidak ikut tersimpan di file.</p>
           </section>
 
           <section className="grid gap-5 border-t border-border p-4 sm:gap-6 sm:p-6" aria-labelledby="grid-settings-title">
