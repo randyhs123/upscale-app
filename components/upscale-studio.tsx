@@ -376,21 +376,19 @@ export function UpscaleStudio() {
             onValueChange={(value) => { if ((value === "upscale" || value === "grid" || value === "library") && !(value === "library" && isWorking)) setView(value); }}
             aria-label="Navigasi studio"
           >
-            <TabsList variant="pill" size="sm">
+            <TabsList variant="pill" size="md">
               <TabsTrigger value="upscale">Upscale</TabsTrigger>
               <TabsTrigger value="grid">Grid</TabsTrigger>
               <TabsTrigger value="library" disabled={isWorking}>Library</TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button type="button" variant="ghost" size="icon-sm" className="text-foreground-muted hover:text-foreground-intense" aria-label="Keluar dari studio" title="Keluar" onClick={signOut}>
+          <Button type="button" variant="ghost" size="icon-md" className="text-foreground-muted hover:text-foreground-intense" aria-label="Keluar dari studio" title="Keluar" onClick={signOut}>
             <Logout />
           </Button>
         </div>
       </header>
 
       <section className={`grid items-start gap-4 sm:gap-6 ${sectionLayout}`} aria-labelledby="studio-title">
-        {view === "grid" ? <h1 id="studio-title" className="sr-only">Grid foto</h1> : null}
-        {focusedView && view !== "grid" ? <h1 id="studio-title" className="sr-only">{view === "library" ? "Library hasil upscale" : "Status upscale foto"}</h1> : null}
         {view === "upscale" && !focusedView ? (
           <aside className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div className="grid gap-2 sm:gap-3">
@@ -434,11 +432,11 @@ export function UpscaleStudio() {
                     <p className="max-w-full truncate font-semibold text-foreground-intense">{file ? file.name : "Tarik foto ke sini"}</p>
                     <p className="text-xs text-foreground-muted sm:text-sm">{file ? formatSize(file.size) : "Atau pilih dari perangkat"}</p>
                   </div>
-                  <Button type="button" variant="primary" size="sm" disabled={isWorking} onClick={() => inputRef.current?.click()}>
+                  <Button type="button" variant="primary" size="lg" disabled={isWorking} onClick={() => inputRef.current?.click()}>
                     <FileUpload data-icon="start" />
                     {file ? "Ganti foto" : "Pilih file"}
                   </Button>
-                  <input id="source-file" ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={helpId} disabled={isWorking} onChange={selectFile} />
+                  <input id="source-file" ref={inputRef} className="sr-only" type="file" tabIndex={-1} aria-hidden="true" accept="image/jpeg,image/png,image/webp" disabled={isWorking} onChange={selectFile} />
                 </div>
 
                 {previewUrl ? (
@@ -465,9 +463,9 @@ export function UpscaleStudio() {
                     </div>
                     <RadioGroup aria-labelledby="scale-label" value={scale} onValueChange={(value) => { if (isImageScale(value)) setScale(value); }} className="grid gap-2">
                       {SCALE_OPTIONS.map((option) => (
-                        <Card key={option.value} frame={false} render={<label />} className={`cursor-pointer transition-colors ${scale === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
-                          <div className="flex items-center gap-3">
-                            <Radio value={option.value} disabled={isWorking} />
+                        <Card key={option.value} frame={false} className={`cursor-pointer transition-colors ${scale === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
+                          <div role="presentation" onClick={() => { if (!isWorking) setScale(option.value); }} className="flex items-center gap-3">
+                            <Radio value={option.value} disabled={isWorking} aria-label={`${option.label} ${option.detail}`} />
                             <span className="grid gap-0.5">
                               <span className="font-medium text-foreground-intense">{option.label}</span>
                               <span className="text-xs text-foreground-muted">{option.detail}</span>
@@ -485,9 +483,9 @@ export function UpscaleStudio() {
                     </div>
                     <RadioGroup aria-labelledby="model-label" value={modelVersion} onValueChange={(value) => { if (MODEL_OPTIONS.some((option) => option.value === value)) setModelVersion(value as RealEsrganVersion); }} className="grid gap-2">
                       {MODEL_OPTIONS.map((option) => (
-                        <Card key={option.value} frame={false} render={<label />} className={`cursor-pointer transition-colors ${modelVersion === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
-                          <div className="flex items-center gap-3">
-                            <Radio value={option.value} disabled={isWorking} />
+                        <Card key={option.value} frame={false} className={`cursor-pointer transition-colors ${modelVersion === option.value ? "border-primary bg-primary-subtle" : "hover:border-primary"} ${isWorking ? "cursor-not-allowed opacity-60" : ""}`} contentProps={{ className: "p-3" }}>
+                          <div role="presentation" onClick={() => { if (!isWorking && MODEL_OPTIONS.some((option2) => option2.value === option.value)) setModelVersion(option.value as RealEsrganVersion); }} className="flex items-center gap-3">
+                            <Radio value={option.value} disabled={isWorking} aria-label={`${option.label} ${option.detail}`} />
                             <span className="grid gap-0.5">
                               <span className="font-medium text-foreground-intense">{option.label}</span>
                               <span className="text-xs text-foreground-muted">{option.detail}</span>
@@ -504,12 +502,13 @@ export function UpscaleStudio() {
               {notice ? <div className="border-t border-border p-4 sm:px-6"><StatusAlert variant="success" title="Info">{notice}</StatusAlert></div> : null}
 
               <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(15_23_42_/_0.08)] backdrop-blur sm:static sm:border-t sm:bg-transparent sm:p-6 sm:pb-6 sm:shadow-none sm:backdrop-blur-none">
-                <Button type="button" size="md" className="w-full" onClick={start} disabled={!file || isSubmitting || processing || isCancelling} focusableWhenDisabled>
+                <Button type="button" size="lg" className="w-full" onClick={start} disabled={!file || isSubmitting || processing || isCancelling} focusableWhenDisabled>
                   {isSubmitting ? <Spinner variant="dots" currentColor data-icon="start" aria-label="Mengunggah foto" /> : <Wand data-icon="start" />}
                   {isSubmitting ? "Mengunggah foto" : "Mulai upscale"}
                   {!isSubmitting ? <ArrowRight data-icon="end" /> : null}
                 </Button>
               </div>
+              {/* ponytail: fixed mobile CTA needs a spacer so content is never hidden behind it */}
               <div className="h-24 sm:hidden" aria-hidden="true" />
             </>
           ) : null}
@@ -524,7 +523,7 @@ export function UpscaleStudio() {
                 ) : null}
                 <div className="grid gap-1">
                   <Badge variant="primary" size="sm" className="w-fit">Sedang bekerja</Badge>
-                  <h2 id="process-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">{statusTitle}</h2>
+                  <h1 id="process-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">{statusTitle}</h1>
                   <p className="text-sm text-foreground-muted">{file?.name ?? "Foto Anda"}, {selectedModelLabel}, {scale}</p>
                 </div>
               </div>
@@ -558,7 +557,7 @@ export function UpscaleStudio() {
                 {notice ? <StatusAlert variant="info" title="Foto disesuaikan">{notice}</StatusAlert> : null}
                 <p className="text-sm text-foreground-muted">{statusDetail}</p>
                 <div className="flex justify-end">
-                  {processing ? <Button type="button" variant="ghost" size="sm" className="text-error-intense hover:bg-error-subtle" disabled={isCancelling} onClick={cancel}>{isCancelling ? "Membatalkan..." : "Batalkan proses"}</Button> : <span />}
+                  {processing ? <Button type="button" variant="ghost" size="md" className="min-h-11 text-error-intense hover:bg-error-subtle" disabled={isCancelling} onClick={cancel}>{isCancelling ? "Membatalkan..." : "Batalkan proses"}</Button> : <span />}
                 </div>
               </div>
             </section>
@@ -583,7 +582,7 @@ export function UpscaleStudio() {
             <section className="grid gap-6 border-t border-border p-4 sm:p-6" aria-labelledby="result-title">
               <div className="grid gap-1">
                 <Badge variant="success" size="sm" className="w-fit">Selesai</Badge>
-                <h2 id="result-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Foto siap diunduh</h2>
+                <h1 id="result-title" className="text-2xl font-semibold tracking-tight text-foreground-intense">Foto siap diunduh</h1>
                 <p className="text-sm text-foreground-muted">Unduh segera. Link hasil Replicate dapat kedaluwarsa.</p>
               </div>
               {notice ? <StatusAlert variant="info" title="Foto disesuaikan">{notice}</StatusAlert> : null}
@@ -601,18 +600,18 @@ export function UpscaleStudio() {
                   <AlertTitle as="div">Belum tersimpan</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center gap-2">
                     <span>Hasil belum dapat disalin ke Library.</span>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => { savedOutputKey.current = ""; setSaveRetry((current) => current + 1); }}>Coba simpan lagi</Button>
+                    <Button type="button" variant="ghost" size="md" className="min-h-11" onClick={() => { savedOutputKey.current = ""; setSaveRetry((current) => current + 1); }}>Coba simpan lagi</Button>
                   </AlertDescription>
                 </Alert>
               ) : null}
 
               <CardFooter className="flex-col gap-3 p-0 sm:flex-row sm:justify-end">
-                <a className={buttonVariants({ variant: "primary", size: "md" })} download href={output} rel="noreferrer" target="_blank">
+                <a className={`${buttonVariants({ variant: "primary", size: "lg" })} justify-center`} download href={output} rel="noreferrer" target="_blank">
                   <FileDownload data-icon="start" />
                   Unduh foto
                 </a>
-                <Button type="button" variant="secondary" onClick={reset}><Refresh data-icon="start" />Foto baru</Button>
-                {librarySaveState === "saved" ? <Button type="button" variant="ghost" onClick={() => setView("library")}>Lihat Library</Button> : null}
+                <Button type="button" variant="secondary" size="md" className="min-h-11" onClick={reset}><Refresh data-icon="start" />Foto baru</Button>
+                {librarySaveState === "saved" ? <Button type="button" variant="ghost" size="md" className="min-h-11" onClick={() => setView("library")}>Lihat Library</Button> : null}
               </CardFooter>
             </section>
           ) : null}

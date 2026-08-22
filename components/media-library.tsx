@@ -64,14 +64,14 @@ function MediaCard({ item, onDelete }: { item: MediaItem; onDelete: (id: string)
       </CardHeader>
       <div className="flex items-center gap-2 p-3 pt-0 sm:p-4 sm:pt-0">
         <a
-          className={`${buttonVariants({ variant: "soft", size: "sm" })} h-8 min-w-0 flex-1 justify-center`}
+          className={`${buttonVariants({ variant: "soft", size: "md" })} min-h-11 min-w-0 flex-1 justify-center`}
           href={`${imageUrl}?download=1`}
           download={item.filename}
         >
           <FileDownload data-icon="start" />
           Unduh
         </a>
-        <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-error-intense hover:bg-error-subtle" onClick={() => onDelete(item.id)} aria-label={`Hapus ${item.filename}`}>
+        <Button type="button" variant="ghost" size="icon-md" className="shrink-0 text-error-intense hover:bg-error-subtle" onClick={() => onDelete(item.id)} aria-label={`Hapus ${item.filename}`}>
           <Trash />
         </Button>
       </div>
@@ -93,14 +93,14 @@ function MediaListRow({ item, onDelete }: { item: MediaItem; onDelete: (id: stri
         <p className="truncate text-xs text-foreground-muted">{item.model} · {item.scale} · {formatBytes(item.size)}</p>
       </div>
       <a
-        className={`${buttonVariants({ variant: "ghost", size: "icon-sm" })} shrink-0`}
+        className={`${buttonVariants({ variant: "ghost", size: "icon-md" })} shrink-0`}
         href={`${imageUrl}?download=1`}
         download={item.filename}
         aria-label={`Unduh ${item.filename}`}
       >
         <FileDownload />
       </a>
-      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-error-intense hover:bg-error-subtle" aria-label={`Hapus ${item.filename}`} onClick={() => onDelete(item.id)}>
+      <Button type="button" variant="ghost" size="icon-md" className="shrink-0 text-error-intense hover:bg-error-subtle" aria-label={`Hapus ${item.filename}`} onClick={() => onDelete(item.id)}>
         <Trash />
       </Button>
     </li>
@@ -177,7 +177,7 @@ export function MediaLibrary() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid gap-1">
             <div className="flex items-center gap-3">
-              <h2 id="library-title" className="text-xl font-semibold tracking-tight text-foreground-intense sm:text-2xl">Library</h2>
+              <h1 id="library-title" className="text-xl font-semibold tracking-tight text-foreground-intense sm:text-2xl">Library</h1>
               <Badge variant="primary" size="sm">Privat</Badge>
             </div>
             <p className="text-xs text-foreground-muted sm:text-sm">
@@ -185,7 +185,7 @@ export function MediaLibrary() {
             </p>
           </div>
           {items.length ? (
-            <Button type="button" variant="destructive" size="sm" disabled={deleting} onClick={askRemoveAll}>
+            <Button type="button" variant="destructive" size="md" className="min-h-11" disabled={deleting} onClick={askRemoveAll}>
               <Trash data-icon="start" />
               Hapus semua
             </Button>
@@ -241,8 +241,8 @@ export function MediaLibrary() {
           </AlertDialogHeader>
           <AlertDialogBody />
           <AlertDialogFooter>
-            <AlertDialogClose className={buttonVariants({ variant: "secondary", size: "sm" })} disabled={deleting}>Batal</AlertDialogClose>
-            <Button type="button" variant="destructive" size="sm" disabled={deleting} onClick={confirmRemove} focusableWhenDisabled>
+            <AlertDialogClose className={`${buttonVariants({ variant: "secondary", size: "md" })} min-h-11`} disabled={deleting}>Batal</AlertDialogClose>
+            <Button type="button" variant="destructive" size="md" className="min-h-11" disabled={deleting} onClick={confirmRemove} focusableWhenDisabled>
               {deleting ? "Menghapus..." : "Ya, hapus"}
             </Button>
           </AlertDialogFooter>

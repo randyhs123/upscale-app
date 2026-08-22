@@ -229,7 +229,7 @@ function ControlLabel({ children, htmlFor }: { children: React.ReactNode; htmlFo
 }
 
 function GapControl({ value, onValueChange }: { value: number; onValueChange: (value: number | null) => void }) {
-  return <div className="grid gap-1"><ControlLabel>Jarak antar foto (mm)</ControlLabel><NumberField value={value} min={0} max={20} size="sm" onValueChange={onValueChange} /></div>;
+  return <div className="grid gap-1"><ControlLabel>Jarak antar foto (mm)</ControlLabel><NumberField value={value} min={0} max={20} size="lg" onValueChange={onValueChange} /></div>;
 }
 
 type ChoiceOption = { value: string; label: string; detail?: string };
@@ -242,7 +242,7 @@ function ChoiceButtons({ label, value, options, onValueChange }: { label: string
         {options.map((option) => {
           const selected = value === option.value;
           return (
-            <Button key={option.value} type="button" variant={selected ? "primary" : "outline"} size="sm" className={`h-auto min-h-9 justify-center px-2 text-center focus-visible:ring-2 focus-visible:ring-foreground-intense ${selected ? "border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground" : "border-border-strong bg-background text-foreground-intense hover:border-border-strong hover:bg-background-subtle hover:text-foreground-intense"}`} aria-pressed={selected} onClick={() => onValueChange(option.value)}>
+            <Button key={option.value} type="button" variant={selected ? "primary" : "outline"} size="md" className={`h-auto min-h-11 justify-center px-3 text-center focus-visible:ring-2 focus-visible:ring-foreground-intense ${selected ? "border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground" : "border-border-strong bg-background text-foreground-intense hover:border-border-strong hover:bg-background-subtle hover:text-foreground-intense"}`} aria-pressed={selected} onClick={() => onValueChange(option.value)}>
               <span className="grid gap-0.5">
                 <span>{option.label}</span>
                 {option.detail ? <span className={`text-xs ${selected ? "opacity-80" : "text-foreground-muted"}`}>{option.detail}</span> : null}
@@ -428,7 +428,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid gap-1">
             <div className="flex items-center gap-3">
-              <h2 id="grid-title" className="text-xl font-semibold tracking-tight text-foreground-intense sm:text-2xl">Grid foto</h2>
+              <h1 id="grid-title" className="text-xl font-semibold tracking-tight text-foreground-intense sm:text-2xl">Grid foto</h1>
               <Badge variant="primary" size="sm">Percetakan</Badge>
             </div>
             <p className="text-sm text-foreground-muted">Masukkan foto, atur susunan, dan lihat hasilnya secara langsung.</p>
@@ -439,7 +439,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
 
       {!file ? (
         <section className="grid gap-4 border-t border-border p-4 sm:gap-5 sm:p-6" aria-label="Masukkan foto">
-          <Input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={helpId} onChange={selectFile} />
+          <Input ref={inputRef} className="sr-only" type="file" tabIndex={-1} aria-hidden="true" accept="image/jpeg,image/png,image/webp" onChange={selectFile} />
           <div
             className={`grid justify-items-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center transition-colors sm:gap-4 sm:p-8 ${isDragging ? "border-primary bg-primary-subtle" : "border-border-strong bg-background-subtle hover:border-primary"}`}
             aria-describedby={helpId}
@@ -450,7 +450,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
           >
             <div className="grid size-12 place-items-center rounded-xl bg-primary-subtle text-primary sm:size-14 sm:rounded-2xl"><CloudUpload className="size-6 sm:size-7" /></div>
             <div className="grid gap-1"><p className="font-semibold text-foreground-intense">Tarik foto ke sini</p><p className="text-xs text-foreground-muted sm:text-sm">Atau pilih dari perangkat</p></div>
-            <Button type="button" variant="primary" size="sm" onClick={() => inputRef.current?.click()}><FileUpload data-icon="start" />Pilih file</Button>
+            <Button type="button" variant="primary" size="lg" className="min-h-11" onClick={() => inputRef.current?.click()}><FileUpload data-icon="start" />Pilih file</Button>
           </div>
           <p id={helpId} className="text-xs text-foreground-muted">JPG, PNG, atau WebP · Maks. 30 MB</p>
           {error ? <Alert variant="error" layout="inline"><AlertIcon><AlertTriangle /></AlertIcon><AlertTitle as="div">Foto bermasalah</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -503,15 +503,15 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                   {SIZE_CHIPS.map((chip) => {
                     const selected = !isCustomSize && cellMm === null && rows === chip.rows && columns === chip.columns;
                     return (
-                      <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="sm" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); setIsCustomSize(false); }}>{chip.label}</Button>
+                      <Button key={chip.label} type="button" variant={selected ? "primary" : "outline"} size="md" className="min-h-11 px-4" aria-pressed={selected} onClick={() => { setRows(chip.rows); setColumns(chip.columns); setIsCustomSize(false); }}>{chip.label}</Button>
                     );
                   })}
-                  <Button type="button" variant={isCustomSize ? "primary" : "outline"} size="sm" aria-pressed={isCustomSize} onClick={() => setIsCustomSize(true)}>Custom</Button>
+                  <Button type="button" variant={isCustomSize ? "primary" : "outline"} size="md" className="min-h-11 px-4" aria-pressed={isCustomSize} onClick={() => setIsCustomSize(true)}>Custom</Button>
                 </div>
                 {isCustomSize ? (
                   <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
-                    <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="sm" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
-                    <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="sm" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
+                    <div className="grid gap-1"><ControlLabel>Baris</ControlLabel><NumberField value={rows} min={1} max={12} size="lg" onValueChange={(value) => setRows(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah baris" }} /></div>
+                    <div className="grid gap-1"><ControlLabel>Kolom</ControlLabel><NumberField value={columns} min={1} max={12} size="lg" onValueChange={(value) => setColumns(clampInt(value, 1, 12))} inputProps={{ "aria-label": "Jumlah kolom" }} /></div>
                   </div>
                 ) : null}
               </div>
@@ -520,10 +520,21 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               <ChoiceButtons
                 label="Cara mengisi"
                 value={mode}
-                options={[{ value: "copy", label: "Salin foto" }, { value: "split", label: "Potong foto" }]}
+                options={[
+                  { value: "copy", label: "Salin foto", detail: "Foto sama di setiap sel" },
+                  { value: "split", label: "Potong foto", detail: "Foto dibagi ke beberapa sel" },
+                ]}
                 onValueChange={changeMode}
               />
-              <ChoiceButtons label="Media hasil" value={paper} options={[{ value: "source", label: "Ikuti foto" }, { value: "a4", label: "A4 penuh" }]} onValueChange={changePaper} />
+              <ChoiceButtons
+                label="Media hasil"
+                value={paper}
+                options={[
+                  { value: "source", label: "Ikuti foto", detail: "Mengikuti ukuran asli" },
+                  { value: "a4", label: "A4 penuh", detail: "Pas dengan kertas A4" },
+                ]}
+                onValueChange={changePaper}
+              />
             </div>
             {paper === "a4" ? (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -531,16 +542,16 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 <div className="grid gap-1">
                   <ControlLabel>Ukuran cetak</ControlLabel>
                   <div role="group" aria-label="Ukuran cetak" className="flex flex-wrap gap-2">
-                    <Button type="button" variant={!cellMm ? "primary" : "outline"} size="sm" aria-pressed={!cellMm} onClick={() => selectPrintSize(null)}>Bebas</Button>
+                    <Button type="button" variant={!cellMm ? "primary" : "outline"} size="md" className="min-h-11 px-4" aria-pressed={!cellMm} onClick={() => selectPrintSize(null)}>Bebas</Button>
                     {PRINT_SIZES.map((size) => (
-                      <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="sm" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => selectPrintSize(size)}>{size.label}</Button>
+                      <Button key={size.label} type="button" variant={cellMm?.width === size.width && cellMm?.height === size.height ? "primary" : "outline"} size="md" className="min-h-11 px-4" aria-pressed={Boolean(cellMm?.width === size.width && cellMm?.height === size.height)} onClick={() => selectPrintSize(size)}>{size.label}</Button>
                     ))}
-                    <Button type="button" variant={isCustomPrint || (cellMm !== null && !PRINT_SIZES.some((size) => size.width === cellMm.width && size.height === cellMm.height)) ? "primary" : "outline"} size="sm" aria-pressed={isCustomPrint} onClick={selectCustomPrint}>Custom</Button>
+                    <Button type="button" variant={isCustomPrint || (cellMm !== null && !PRINT_SIZES.some((size) => size.width === cellMm.width && size.height === cellMm.height)) ? "primary" : "outline"} size="md" className="min-h-11 px-4" aria-pressed={isCustomPrint} onClick={selectCustomPrint}>Custom</Button>
                   </div>
                   {cellMm && (isCustomPrint || !PRINT_SIZES.some((size) => size.width === cellMm.width && size.height === cellMm.height)) ? (
                     <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
-                      <div className="grid gap-1"><ControlLabel>Lebar (cm)</ControlLabel><NumberField value={cellMm.width / 10} min={1} max={29} size="sm" onValueChange={(value) => setCellMm({ width: clampInt(value, 1, 29) * 10, height: cellMm.height })} inputProps={{ "aria-label": "Lebar cetakan dalam cm" }} /></div>
-                      <div className="grid gap-1"><ControlLabel>Tinggi (cm)</ControlLabel><NumberField value={cellMm.height / 10} min={1} max={29} size="sm" onValueChange={(value) => setCellMm({ width: cellMm.width, height: clampInt(value, 1, 29) * 10 })} inputProps={{ "aria-label": "Tinggi cetakan dalam cm" }} /></div>
+                      <div className="grid gap-1"><ControlLabel>Lebar (cm)</ControlLabel><NumberField value={cellMm.width / 10} min={1} max={29} size="lg" onValueChange={(value) => setCellMm({ width: clampInt(value, 1, 29) * 10, height: cellMm.height })} inputProps={{ "aria-label": "Lebar cetakan dalam cm" }} /></div>
+                      <div className="grid gap-1"><ControlLabel>Tinggi (cm)</ControlLabel><NumberField value={cellMm.height / 10} min={1} max={29} size="lg" onValueChange={(value) => setCellMm({ width: cellMm.width, height: clampInt(value, 1, 29) * 10 })} inputProps={{ "aria-label": "Tinggi cetakan dalam cm" }} /></div>
                     </div>
                   ) : null}
                   {cellMm ? <p className="text-xs text-foreground-muted">Jumlah sel otomatis mengikuti ukuran kertas.</p> : null}
@@ -548,7 +559,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               </div>
             ) : null}
             <details className="group rounded-xl border border-border bg-background-subtle">
-              <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-foreground-intense [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-foreground-intense [&::-webkit-details-marker]:hidden">
                 Opsi lanjutan
                 <ChevronDown className="size-4 text-foreground-muted transition-transform group-open:rotate-180" />
               </summary>
@@ -556,6 +567,24 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => { if (value === "cover" || value === "contain") setFit(value); }} />
                   <GapControl value={gapMm} onValueChange={(value) => setGapMm(clampInt(value, 0, 20))} />
+                </div>
+                <div className="grid gap-1">
+                  <ControlLabel>Format file</ControlLabel>
+                  <div role="group" aria-label="Format file" className="grid grid-cols-2 gap-2">
+                    {(["jpg", "png"] as const).map((value) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        variant={format === value ? "primary" : "outline"}
+                        size="md"
+                        className="min-h-11 uppercase"
+                        aria-pressed={format === value}
+                        onClick={() => setFormat(value)}
+                      >
+                        {value}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </details>
@@ -566,28 +595,18 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
             <Card frame={false} className="mx-auto w-full max-w-4xl" render={<div />}>
               {librarySaveState === "saving" ? <p className="px-3 pt-3 text-sm text-foreground-muted" role="status">Menyimpan hasil ke Library…</p> : null}
               {librarySaveState === "saved" ? <p className="flex items-center gap-2 px-3 pt-3 text-sm text-success-intense" role="status"><CircleCheck className="size-4" />Tersimpan di Library.</p> : null}
-              {librarySaveState === "error" ? <div className="flex flex-wrap items-center gap-2 px-3 pt-3 text-sm text-error-intense" role="alert"><span>{libraryError}</span><Button type="button" variant="ghost" size="sm" onClick={saveToLibrary}>Coba lagi</Button></div> : null}
-              <div className="flex items-center justify-end gap-2 border-b border-border px-3 py-2 sm:px-4">
-                <span className="text-xs text-foreground-muted">Format file</span>
-                <div role="group" aria-label="Format file" className="flex overflow-hidden rounded-sm border border-border-strong">
-                  {(["jpg", "png"] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={format === value}
-                      className={`px-3 py-1.5 text-xs font-medium uppercase transition-colors ${format === value ? "bg-primary text-primary-foreground" : "bg-background text-foreground-muted hover:bg-background-subtle hover:text-foreground-intense"}`}
-                      onClick={() => setFormat(value)}
-                    >
-                      {value}
-                    </button>
-                  ))}
+              {librarySaveState === "error" ? <div className="flex flex-wrap items-center gap-2 px-3 pt-3 text-sm text-error-intense" role="alert"><span>{libraryError}</span><Button type="button" variant="ghost" size="md" onClick={saveToLibrary}>Coba lagi</Button></div> : null}
+              <CardFooter className="grid gap-3 p-3 sm:p-4">
+                {outputUrl ? (
+                  <a className={`${buttonVariants({ variant: "primary", size: "lg" })} w-full justify-center`} download={downloadName()} href={outputUrl}><FileDownload data-icon="start" />Unduh grid</a>
+                ) : (
+                  <Button type="button" variant="primary" size="lg" disabled className="w-full justify-center"><FileDownload data-icon="start" />Unduh grid</Button>
+                )}
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Button type="button" variant="secondary" size="lg" disabled={!output} onClick={upscaleGrid} className="w-full justify-center"><Sparkles data-icon="start" />Upscale hasil</Button>
+                  <Button type="button" variant="outline" size="lg" disabled={!output || librarySaveState === "saving" || librarySaveState === "saved"} onClick={saveToLibrary} className="w-full justify-center"><CircleCheck data-icon="start" />{librarySaveState === "saved" ? "Tersimpan" : "Simpan di Library"}</Button>
+                  <Button type="button" variant="ghost" size="lg" onClick={clearFile} className="w-full justify-center"><Refresh data-icon="start" />Foto baru</Button>
                 </div>
-              </div>
-              <CardFooter className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
-                {outputUrl ? <a className={`${buttonVariants({ variant: "primary", size: "md" })} w-full justify-center`} download={downloadName()} href={outputUrl}><FileDownload data-icon="start" />Unduh grid</a> : <Button type="button" variant="primary" size="md" disabled className="w-full justify-center"><FileDownload data-icon="start" />Unduh grid</Button>}
-                <Button type="button" variant="secondary" size="md" disabled={!output} onClick={upscaleGrid} className="w-full justify-center"><Sparkles data-icon="start" />Upscale hasil</Button>
-                <Button type="button" variant="outline" size="md" disabled={!output || librarySaveState === "saving" || librarySaveState === "saved"} onClick={saveToLibrary} className="w-full justify-center"><CircleCheck data-icon="start" />{librarySaveState === "saved" ? "Tersimpan" : "Simpan di Library"}</Button>
-                <Button type="button" variant="ghost" size="md" onClick={clearFile} className="w-full justify-center"><Refresh data-icon="start" />Foto baru</Button>
               </CardFooter>
             </Card>
           </section>
