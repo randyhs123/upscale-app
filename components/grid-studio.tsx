@@ -457,7 +457,8 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
         </section>
       ) : (
         <>
-          <section className="grid gap-3 border-t border-border p-4 sm:gap-4 sm:p-6" aria-label="Preview grid">
+          <div className="items-start gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
+          <section className="grid gap-3 p-4 sm:gap-4 sm:p-6" aria-label="Preview grid">
             <Card frame={false} inset={false} className="mx-auto w-full max-w-4xl rounded-none" contentProps={{ className: "rounded-none border-0 p-0" }} render={<div />}>
               <div className={`relative w-full bg-background-subtle ${previewDimensions ? "" : "aspect-[4/3]"}`}>
                 {outputUrl && previewDimensions && renderInfo ? (
@@ -493,8 +494,8 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
             </div>
             <p className="mx-auto w-full max-w-4xl px-1 text-xs text-foreground-muted">Garis tipis pada preview hanya penanda batas sel dan margin — tidak ikut tersimpan di file.</p>
           </section>
-
-          <section className="grid gap-4 border-t border-border p-4 sm:gap-5 sm:p-6" aria-labelledby="grid-settings-title">
+          <div className="border-t border-border lg:border-t-0 lg:border-l">
+          <section className="grid gap-4 p-4 sm:gap-5 sm:p-6" aria-labelledby="grid-settings-title">
             <h2 id="grid-settings-title" className="sr-only">Pengaturan grid</h2>
             {!(paper === "a4" && cellMm) ? (
               <div className="grid gap-1">
@@ -516,7 +517,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 ) : null}
               </div>
             ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
               <ChoiceButtons
                 label="Cara mengisi"
                 value={mode}
@@ -537,7 +538,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               />
             </div>
             {paper === "a4" ? (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                 <ChoiceButtons label="Orientasi" value={orientation} options={[{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }]} onValueChange={(value) => { if (value === "portrait" || value === "landscape") setOrientation(value); }} />
                 <div className="grid gap-1">
                   <ControlLabel>Ukuran cetak</ControlLabel>
@@ -564,7 +565,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 <ChevronDown className="size-4 text-foreground-muted transition-transform group-open:rotate-180" />
               </summary>
               <div className="grid gap-4 border-t border-border p-4">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                   <ChoiceButtons label="Isi sel" value={fit} options={[{ value: "cover", label: "Isi penuh" }, { value: "contain", label: "Tampilkan utuh" }]} onValueChange={(value) => { if (value === "cover" || value === "contain") setFit(value); }} />
                   <GapControl value={gapMm} onValueChange={(value) => setGapMm(clampInt(value, 0, 20))} />
                 </div>
@@ -590,7 +591,6 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
             </details>
             {error ? <Alert variant="error" layout="inline"><AlertIcon><AlertTriangle /></AlertIcon><AlertTitle as="div">Grid bermasalah</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
           </section>
-
           <section className="border-t border-border p-4 sm:p-6" aria-label="Unduh dan simpan">
             <Card frame={false} className="mx-auto w-full max-w-4xl" render={<div />}>
               {librarySaveState === "saving" ? <p className="px-3 pt-3 text-sm text-foreground-muted" role="status">Menyimpan hasil ke Library…</p> : null}
@@ -602,7 +602,7 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
                 ) : (
                   <Button type="button" variant="primary" size="lg" disabled className="w-full justify-center"><FileDownload data-icon="start" />Unduh grid</Button>
                 )}
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
                   <Button type="button" variant="secondary" size="lg" disabled={!output} onClick={upscaleGrid} className="w-full justify-center"><Sparkles data-icon="start" />Upscale hasil</Button>
                   <Button type="button" variant="outline" size="lg" disabled={!output || librarySaveState === "saving" || librarySaveState === "saved"} onClick={saveToLibrary} className="w-full justify-center"><CircleCheck data-icon="start" />{librarySaveState === "saved" ? "Tersimpan" : "Simpan di Library"}</Button>
                   <Button type="button" variant="ghost" size="lg" onClick={clearFile} className="w-full justify-center"><Refresh data-icon="start" />Foto baru</Button>
@@ -610,6 +610,8 @@ export function GridStudio({ onUpscale }: { onUpscale: (file: File) => void }) {
               </CardFooter>
             </Card>
           </section>
+          </div>
+          </div>
         </>
       )}
     </>
